@@ -175,56 +175,56 @@
         {
           "text": "Μετά",
           "startMs": 150,
-          "endMs": 433
+          "endMs": 281
         },
         {
           "text": " από",
-          "startMs": 433,
-          "endMs": 763
+          "startMs": 281,
+          "endMs": 565
         },
         {
           "text": " λίγα",
-          "startMs": 763,
-          "endMs": 1318
+          "startMs": 565,
+          "endMs": 747
         },
         {
           "text": " δευτερόλεπτα,",
-          "startMs": 1318,
-          "endMs": 2647
+          "startMs": 747,
+          "endMs": 1616
         },
         {
           "text": " πατάει",
-          "startMs": 2771,
-          "endMs": 3218
+          "startMs": 1802,
+          "endMs": 2221
         },
         {
           "text": " πίσω",
-          "startMs": 3218,
-          "endMs": 3482
+          "startMs": 2221,
+          "endMs": 2647
         },
         {
           "text": " και",
-          "startMs": 3482,
-          "endMs": 3655
+          "startMs": 2771,
+          "endMs": 3032
         },
         {
           "text": " ανοίγει",
-          "startMs": 3655,
-          "endMs": 4014
+          "startMs": 3032,
+          "endMs": 3554
         },
         {
           "text": " το",
-          "startMs": 4014,
-          "endMs": 4161
+          "startMs": 3554,
+          "endMs": 3782
         },
         {
           "text": " επόμενο",
-          "startMs": 4161,
-          "endMs": 4941
+          "startMs": 3782,
+          "endMs": 4466
         },
         {
           "text": " αποτέλεσμα,",
-          "startMs": 4941,
+          "startMs": 4761,
           "endMs": 5861
         },
         {
@@ -434,36 +434,36 @@
         {
           "text": " όταν",
           "startMs": 5103,
-          "endMs": 5310
+          "endMs": 5312
         },
         {
           "text": " αποφασίζει",
-          "startMs": 5310,
-          "endMs": 6124
+          "startMs": 5312,
+          "endMs": 6136
         },
         {
           "text": " ποιες",
-          "startMs": 6124,
-          "endMs": 6466
+          "startMs": 6136,
+          "endMs": 6482
         },
         {
           "text": " ιστοσελίδες",
-          "startMs": 6466,
-          "endMs": 7270
+          "startMs": 6482,
+          "endMs": 7300
         },
         {
           "text": " θα",
-          "startMs": 7270,
-          "endMs": 7468
+          "startMs": 7300,
+          "endMs": 7501
         },
         {
           "text": " δείξει",
-          "startMs": 7468,
-          "endMs": 8123
+          "startMs": 7501,
+          "endMs": 8047
         },
         {
           "text": " πρώτες.",
-          "startMs": 8123,
+          "startMs": 8473,
           "endMs": 9122
         }
       ]
@@ -476,7 +476,7 @@
         {
           "text": "Η",
           "startMs": 150,
-          "endMs": 199
+          "endMs": 200
         },
         {
           "text": " λύση:",
@@ -506,51 +506,51 @@
         {
           "text": " αξιόπιστο",
           "startMs": 2253,
-          "endMs": 2945
+          "endMs": 3056
         },
         {
           "text": " hosting",
-          "startMs": 2945,
-          "endMs": 3343
+          "startMs": 3056,
+          "endMs": 3735
         },
         {
           "text": " και",
-          "startMs": 3343,
-          "endMs": 3710
+          "startMs": 3901,
+          "endMs": 4101
         },
         {
           "text": " μια",
-          "startMs": 3710,
-          "endMs": 4106
+          "startMs": 4101,
+          "endMs": 4362
         },
         {
           "text": " ιστοσελίδα",
-          "startMs": 4106,
-          "endMs": 4964
+          "startMs": 4362,
+          "endMs": 5081
         },
         {
           "text": " χωρίς",
-          "startMs": 4964,
-          "endMs": 5286
+          "startMs": 5081,
+          "endMs": 5357
         },
         {
           "text": " περιττά",
-          "startMs": 5286,
-          "endMs": 5661
+          "startMs": 5357,
+          "endMs": 5680
         },
         {
           "text": " βάρη.",
-          "startMs": 5661,
+          "startMs": 5680,
           "endMs": 6152
         },
         {
           "text": " Έτσι",
           "startMs": 6604,
-          "endMs": 7030
+          "endMs": 7010
         },
         {
           "text": " ανοίγει",
-          "startMs": 7030,
+          "startMs": 7134,
           "endMs": 7681
         },
         {

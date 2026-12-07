@@ -220,6 +220,29 @@ const bounds = [0, ...cuts, total];
 
 type Word = { text: string; startMs: number; endMs: number };
 
+// Λέξεις που δεν «κόβονται» από την επόμενη (άρθρα, προθέσεις...) και λέξεις
+// μπροστά από τις οποίες γίνεται συνήθως ανάσα (σύνδεσμοι).
+const NO_BREAK_AFTER = new Set(
+  "ο η το οι τα τον την της του των τους τις ένα ένας μια μία στη στην στο στον στα στις στους να θα δεν μην σε με από πιο ως".split(
+    " ",
+  ),
+);
+const BREAK_BEFORE = new Set(
+  "και κι που όταν αλλά ή για ενώ γιατί αν ότι επειδή έτσι".split(" "),
+);
+const bare = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+// πόσες κορυφές έντασης βγάζει κατά μέσο όρο μία συλλαβή σε αυτή τη φωνή
+const allSyllables = script.scenes.reduce(
+  (s, sc) =>
+    s + captionWords(sc.narration).reduce((t, w) => t + syllables(w.spoken), 0),
+  0,
+);
+const PEAKS_PER_SYLLABLE = Math.min(
+  1.2,
+  Math.max(0.5, peaks.length / allSyllables),
+);
+
 const wordsForScene = (
   text: string,
   segStart: number,
@@ -228,13 +251,7 @@ const wordsForScene = (
   const pairs = captionWords(text);
   const words = pairs.map((p) => p.text);
   const syl = pairs.map((p) => syllables(p.spoken));
-  // όρια φράσεων: μετά από λέξη με στίξη
-  const phraseEnds = words
-    .map((w, i) => (/[,.;:!?…»]$/.test(w) && i < words.length - 1 ? i : -1))
-    .filter((i) => i >= 0);
-  const wWeight = (i: number) =>
-    syl[i] + (/[,.;:!?…]$/.test(words[i]) ? 0.6 : 0);
-  const totalW = words.reduce((s, _, i) => s + wWeight(i), 0);
+  const W = words.length;
 
   const inside = silences.filter((x) => x.start > segStart && x.end < segEnd);
   const first = silences.find(
@@ -243,55 +260,64 @@ const wordsForScene = (
   const last = silences.find((x) => x.end >= segEnd - 0.02 && x.start < segEnd);
   const speechStart = first ? first.end : segStart;
   const speechEnd = last ? last.start : segEnd;
-  const span = speechEnd - speechStart;
 
-  // αναμενόμενη θέση κάθε ορίου φράσης (αναλογικά με τα γράμματα)
-  const expectedAt = (wordIdx: number) => {
-    let before = 0;
-    for (let i = 0; i <= wordIdx; i++) before += wWeight(i);
-    return speechStart + (before / totalW) * span;
+  // Κόστος να μπει παύση μετά τη λέξη i.
+  const punct = (i: number) => /[,.;:!?…»]$/.test(words[i]);
+  const breakCost = (i: number) => {
+    if (punct(i)) return 0;
+    if (NO_BREAK_AFTER.has(bare(words[i]))) return 3;
+    if (BREAK_BEFORE.has(bare(words[i + 1] ?? ""))) return 0.2;
+    return 0.6;
+  };
+  const SKIP_PUNCT = 0.4; // στίξη χωρίς παύση (ο αφηγητής δεν σταμάτησε)
+  const skipPause = (p: Silence) => 0.15 + (p.end - p.start) * 2;
+  // Ένα κομμάτι ομιλίας ταιριάζει με λέξεις όταν οι συλλαβές που ακούγονται
+  // (κορυφές έντασης) είναι όσες έχουν οι λέξεις.
+  const groupCost = (w0: number, w1: number, t0: number, t1: number) => {
+    let s = 0;
+    for (let i = w0; i <= w1; i++) s += syl[i];
+    const p = peaks.filter((t) => t > t0 && t < t1).length;
+    return 1.5 * Math.abs(Math.log((p + 1) / (PEAKS_PER_SYLLABLE * s + 1)));
   };
 
-  // Ευθυγράμμιση ορίων φράσεων με παύσεις. Επιτρέπεται να μείνει κόμμα χωρίς παύση
-  // (ο αφηγητής δεν σταμάτησε) ή παύση χωρίς κόμμα (ανάσα/έμφαση).
-  const mid = (p: Silence) => (p.start + p.end) / 2;
-  const SKIP_PHRASE = 0.6;
-  const skipPause = (p: Silence) => 0.15 + (p.end - p.start) * 2;
-  const A = phraseEnds.length;
+  // Δυναμικός προγραμματισμός: κάθε παύση μπαίνει ανάμεσα σε δύο λέξεις ή αγνοείται.
+  // Κατάσταση (a, b): η τελευταία ομάδα τελείωσε μετά τη λέξη a, στην παύση b.
   const B = inside.length;
-  const D = Array.from({ length: A + 1 }, () => Array(B + 1).fill(Infinity));
-  const move = Array.from({ length: A + 1 }, () => Array(B + 1).fill(""));
-  D[0][0] = 0;
-  for (let a = 0; a <= A; a++)
-    for (let b = 0; b <= B; b++) {
-      if (a > 0 && D[a - 1][b] + SKIP_PHRASE < D[a][b]) {
-        D[a][b] = D[a - 1][b] + SKIP_PHRASE;
-        move[a][b] = "a";
-      }
-      if (b > 0 && D[a][b - 1] + skipPause(inside[b - 1]) < D[a][b]) {
-        D[a][b] = D[a][b - 1] + skipPause(inside[b - 1]);
-        move[a][b] = "b";
-      }
-      if (a > 0 && b > 0) {
-        const c =
-          D[a - 1][b - 1] +
-          Math.abs(mid(inside[b - 1]) - expectedAt(phraseEnds[a - 1]));
-        if (c < D[a][b]) {
-          D[a][b] = c;
-          move[a][b] = "m";
-        }
-      }
+  const tEnd = (b: number) => (b === B ? speechEnd : inside[b].start);
+  const tStart = (b: number) => (b < 0 ? speechStart : inside[b].end);
+  const key = (a: number, b: number) => `${a},${b}`;
+  const best = new Map<string, { cost: number; prev: string | null }>();
+  best.set(key(-1, -1), { cost: 0, prev: null });
+  const order: Array<[number, number]> = [[-1, -1]];
+  for (let a = 0; a < W - 1; a++)
+    for (let b = 0; b < B; b++) order.push([a, b]);
+  order.push([W - 1, B]);
+  for (const [a2, b2] of order) {
+    if (a2 === -1) continue;
+    let bestHere: { cost: number; prev: string | null } | null = null;
+    for (const [a, b] of order) {
+      if (!(a < a2 && b < b2)) continue;
+      const from = best.get(key(a, b));
+      if (!from) continue;
+      let c = from.cost + groupCost(a + 1, a2, tStart(b), tEnd(b2));
+      for (let i = a + 1; i < a2; i++) if (punct(i)) c += SKIP_PUNCT;
+      for (let j = b + 1; j < b2; j++) c += skipPause(inside[j]);
+      if (a2 < W - 1) c += breakCost(a2);
+      if (!bestHere || c < bestHere.cost)
+        bestHere = { cost: c, prev: key(a, b) };
     }
-  const anchors: Array<{ word: number; pause: Silence }> = [];
-  for (let a = A, b = B; a > 0 || b > 0; ) {
-    const mv = move[a][b];
-    if (mv === "m") {
-      anchors.unshift({ word: phraseEnds[a - 1], pause: inside[b - 1] });
-      a--;
-      b--;
-    } else if (mv === "a") a--;
-    else b--;
+    if (bestHere) best.set(key(a2, b2), bestHere);
   }
+  const anchors: Array<{ word: number; pause: Silence }> = [];
+  for (
+    let k = best.get(key(W - 1, B))?.prev ?? null;
+    k && k !== key(-1, -1);
+  ) {
+    const [a, b] = k.split(",").map(Number);
+    anchors.unshift({ word: a, pause: inside[b] });
+    k = best.get(k)!.prev;
+  }
+  const skipped = inside.filter((p) => !anchors.some((x) => x.pause === p));
 
   // κομμάτια ομιλίας ανάμεσα στις παύσεις-άγκυρες
   const groups: Array<{ from: number; to: number; t0: number; t1: number }> =
@@ -303,7 +329,7 @@ const wordsForScene = (
     wFrom = a.word + 1;
     tFrom = a.pause.end;
   }
-  groups.push({ from: wFrom, to: words.length - 1, t0: tFrom, t1: speechEnd });
+  groups.push({ from: wFrom, to: W - 1, t0: tFrom, t1: speechEnd });
 
   // Μέσα σε κάθε κομμάτι: οι λέξεις μοιράζονται με βάση τις συλλαβές τους,
   // πάνω στις συλλαβές που ακούγονται πραγματικά (κορυφές έντασης).
@@ -312,7 +338,6 @@ const wordsForScene = (
     const idx = Array.from({ length: g.to - g.from + 1 }, (_, k) => g.from + k);
     const S = idx.reduce((s, i) => s + syl[i], 0);
     const pk = peaks.filter((t) => t > g.t0 && t < g.t1);
-    // χρόνος για θέση u ∈ [0,1] (0 = αρχή, 1 = τέλος του κομματιού)
     const xs = [0, ...pk.map((_, j) => (j + 0.5) / pk.length), 1];
     const ts = [g.t0, ...pk, g.t1];
     const timeAt = (u: number) => {
@@ -324,13 +349,18 @@ const wordsForScene = (
     };
     let c = 0;
     for (const i of idx) {
-      const a = timeAt(c / S);
+      let a = timeAt(c / S);
       c += syl[i];
-      const b = timeAt(c / S);
+      let b = timeAt(c / S);
+      // καμία λέξη δεν ξεκινά/τελειώνει μέσα σε σιωπή
+      for (const p of skipped) {
+        if (a > p.start && a < p.end) a = p.end;
+        if (b > p.start && b < p.end) b = p.start;
+      }
       out.push({
         text: (out.length ? " " : "") + words[i],
         startMs: Math.round((a - segStart) * 1000),
-        endMs: Math.round((b - segStart) * 1000),
+        endMs: Math.round((Math.max(a + 0.05, b) - segStart) * 1000),
       });
     }
   }

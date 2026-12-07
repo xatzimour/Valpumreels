@@ -322,11 +322,11 @@
         {
           "text": " ξεκάθαρα",
           "startMs": 5343,
-          "endMs": 6089
+          "endMs": 5960
         },
         {
           "text": " τι",
-          "startMs": 6089,
+          "startMs": 6124,
           "endMs": 6295
         },
         {
@@ -337,36 +337,36 @@
         {
           "text": " πού",
           "startMs": 6970,
-          "endMs": 7145
+          "endMs": 7090
         },
         {
           "text": " βρίσκονται",
-          "startMs": 7145,
-          "endMs": 8080
+          "startMs": 7090,
+          "endMs": 7710
         },
         {
           "text": " και",
-          "startMs": 8080,
-          "endMs": 8295
+          "startMs": 7901,
+          "endMs": 8002
         },
         {
           "text": " πώς",
-          "startMs": 8295,
-          "endMs": 8460
+          "startMs": 8137,
+          "endMs": 8375
         },
         {
           "text": " θα",
-          "startMs": 8460,
-          "endMs": 8615
+          "startMs": 8375,
+          "endMs": 8543
         },
         {
           "text": " τις",
-          "startMs": 8615,
-          "endMs": 8815
+          "startMs": 8543,
+          "endMs": 8771
         },
         {
           "text": " βρεις.",
-          "startMs": 8815,
+          "startMs": 8771,
           "endMs": 8997
         }
       ]
@@ -439,11 +439,11 @@
         {
           "text": " τις",
           "startMs": 4750,
-          "endMs": 4851
+          "endMs": 4840
         },
         {
           "text": " τιμές",
-          "startMs": 4851,
+          "startMs": 4968,
           "endMs": 5158
         },
         {
@@ -481,36 +481,36 @@
         {
           "text": "Ένα",
           "startMs": 150,
-          "endMs": 762
+          "endMs": 521
         },
         {
           "text": " γρήγορο,",
-          "startMs": 762,
-          "endMs": 2216
+          "startMs": 521,
+          "endMs": 891
         },
         {
           "text": " οργανωμένο",
-          "startMs": 2471,
-          "endMs": 2859
+          "startMs": 891,
+          "endMs": 2016
         },
         {
           "text": " site",
-          "startMs": 2859,
-          "endMs": 3053
+          "startMs": 2016,
+          "endMs": 2600
         },
         {
           "text": " κάνει",
-          "startMs": 3053,
-          "endMs": 3233
+          "startMs": 2600,
+          "endMs": 2902
         },
         {
           "text": " ακριβώς",
-          "startMs": 3233,
-          "endMs": 3516
+          "startMs": 2902,
+          "endMs": 3374
         },
         {
           "text": " αυτό,",
-          "startMs": 3516,
+          "startMs": 3374,
           "endMs": 3751
         },
         {
