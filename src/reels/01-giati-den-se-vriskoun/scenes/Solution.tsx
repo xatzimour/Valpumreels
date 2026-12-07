@@ -7,6 +7,7 @@ import {
 } from "remotion";
 import { theme } from "../../../brand/theme";
 import { BrowserMockup } from "../../../components/BrowserMockup";
+import { Sfx } from "../../../components/Sfx";
 import { useWordFrame } from "../../../lib/ReelVideo";
 
 /** Η ιστοσελίδα "χτίζεται" μπλοκ-μπλοκ πάνω στη φωνή. */
@@ -109,6 +110,12 @@ export const Solution: React.FC = () => {
         top={theme.safe.top + 110}
         side="right"
       />
+      {BLOCKS.map((_, i) => (
+        <Sfx key={i} name="pop" at={fastAt + i * 7} volume={0.55} />
+      ))}
+      <Sfx name="pop" at={fastAt} />
+      <Sfx name="pop" at={orgAt} />
+      <Sfx name="shimmer" at={worthAt} volume={0.8} />
     </AbsoluteFill>
   );
 };

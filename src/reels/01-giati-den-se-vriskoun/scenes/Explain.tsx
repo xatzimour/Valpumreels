@@ -6,6 +6,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { theme } from "../../../brand/theme";
+import { Sfx } from "../../../components/Sfx";
 import { useWordFrame } from "../../../lib/ReelVideo";
 
 /**
@@ -17,7 +18,7 @@ export const Explain: React.FC = () => {
   const { fps } = useVideoConfig();
   const cardAt = useWordFrame("google", 25);
   const chips = [
-    { label: "Τι κάνεις", icon: "✂️", at: useWordFrame("κάνουν", 70) },
+    { label: "Τι κάνεις", icon: "💼", at: useWordFrame("κάνουν", 70) },
     { label: "Πού βρίσκεσαι", icon: "📍", at: useWordFrame("βρίσκονται", 95) },
     { label: "Πώς σε βρίσκουν", icon: "📞", at: useWordFrame("βρεις", 120) },
   ];
@@ -130,6 +131,11 @@ export const Explain: React.FC = () => {
           })}
         </div>
       </div>
+      <Sfx name="rise" at={cardAt - 6} />
+      <Sfx name="scan" at={cardAt + 8} />
+      {chips.map((c) => (
+        <Sfx key={c.label} name="pop" at={c.at - 3} />
+      ))}
     </AbsoluteFill>
   );
 };

@@ -14,6 +14,7 @@ import { theme } from "../brand/theme";
 import { Captions } from "../components/Captions";
 import { EndCard } from "../components/EndCard";
 import { ReelBackground } from "../components/ReelBackground";
+import { Sfx } from "../components/Sfx";
 import type { ReelScript, WordCaption } from "./types";
 import { fullVoiceFile, getReelTimings, ReelTimings } from "./voiceover";
 
@@ -85,6 +86,13 @@ export type ReelOptions = {
   noCaptions?: string[];
 };
 
+/** Σε ποιο frame ξεκινά κάθε σκηνή (και στο τέλος, το λογότυπο). */
+const sceneStarts = (t: ReelTimings) => {
+  const out = [0];
+  for (const s of t.scenes) out.push(out[out.length - 1] + s.durationInFrames);
+  return out;
+};
+
 const makeReelComponent = (
   script: ReelScript,
   scenes: SceneMap,
@@ -138,6 +146,11 @@ const makeReelComponent = (
         </TransitionSeries>
         {/* Η φωνή παίζει ενιαία από την αρχή ως το τέλος. */}
         {timings.hasAudio ? <Audio src={fullVoiceFile(script.id)} /> : null}
+        {/* Αυτόματα εφέ: whoosh σε κάθε αλλαγή σκηνής, λάμψη στο λογότυπο του τέλους. */}
+        {sceneStarts(timings).map((start, i) =>
+          i === 0 ? null : <Sfx key={i} name="whoosh" at={start - 6} />,
+        )}
+        <Sfx name="shimmer" at={sceneStarts(timings)[timings.scenes.length]} />
         <ProgressBar />
       </AbsoluteFill>
     );

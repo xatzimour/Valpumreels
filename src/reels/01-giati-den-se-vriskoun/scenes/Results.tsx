@@ -6,6 +6,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { theme } from "../../../brand/theme";
+import { Sfx } from "../../../components/Sfx";
 import { useWordFrame } from "../../../lib/ReelVideo";
 import { SearchResults } from "./SearchResults";
 
@@ -58,6 +59,10 @@ export const Results: React.FC = () => {
           Το κομμωτήριο της γειτονιάς
         </div>
       </SearchResults>
+      {COMPETITORS.map((c, i) => (
+        <Sfx key={c.name} name="tick" at={listAt - 6 + i * 7} />
+      ))}
+      <Sfx name="pop" at={missingAt} volume={0.6} />
     </AbsoluteFill>
   );
 };

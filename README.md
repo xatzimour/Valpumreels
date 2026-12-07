@@ -31,6 +31,18 @@ npm run render -- 01-giati-den-se-vriskoun out/01.mp4
 **ElevenLabs:** τα tags σε αγκύλες (`[calm]`, `[thoughtful]`, `[warm]`) δίνουν ύφος και δεν
 εκφωνούνται· στους υπότιτλους αφαιρούνται αυτόματα. Οι αγγλικοί όροι γράφονται στα αγγλικά.
 
+## Ηχητικά εφέ
+
+Τα εφέ είναι δικά μας (συνθετικά, χωρίς άδειες): `python3 scripts/make-sfx.py` → `public/sfx/*.wav`.
+
+- **Αυτόματα σε κάθε reel:** whoosh σε κάθε αλλαγή σκηνής, κλικ όταν πατάει ο κέρσορας,
+  λάμψη στο λογότυπο του τέλους.
+- **Μέσα στις σκηνές:** `<Sfx name="pop" at={useWordFrame("λέξη", 30)} />`, πληκτρολόγηση με
+  `<TypingSfx from={..} to={..} chars={..} />`.
+- Διαθέσιμα: `whoosh`, `rise`, `pop`, `tick`, `key1-3`, `click`, `success`, `ding`, `shimmer`, `scan`.
+- Εντάσεις στο `src/components/Sfx.tsx` (`SFX`, `SFX_MASTER`). Για να αλλάξεις έναν ήχο,
+  αντικατέστησε το `.wav` με το ίδιο όνομα.
+
 ## Δομή φακέλων
 
 ```
@@ -40,16 +52,18 @@ content/scripts/          τα σενάρια σε έγγραφα, έτοιμα 
 scripts/
   export-scripts.ts       σενάρια → content/scripts/*.md
   split-voice.ts          βρίσκει τα όρια των σκηνών μέσα στη φωνή
+  make-sfx.py             φτιάχνει τα ηχητικά εφέ
   generate-voiceover.ts   (προαιρετικό) φωνή μέσω ElevenLabs API
 public/                   αρχεία που φορτώνει το βίντεο (staticFile)
   brand/                  λογότυπο για χρήση στα βίντεο
   voices/<reel>/          full.mp3 (η ηχογράφηση) + timings.json (όρια σκηνών)
-  music/  sfx/  images/   μουσική, ηχητικά εφέ, εικόνες
+  sfx/                    ηχητικά εφέ (scripts/make-sfx.py)
+  music/  images/         μουσική, εικόνες
 src/
   Root.tsx                λίστα όλων των reels
   brand/                  theme.ts (χρώματα, γραμματοσειρά, μεγέθη), Logo.tsx
   components/             επαναχρησιμοποιούμενα: KineticText, BrowserMockup,
-                          PhoneMockup, Cursor, Counter, Captions, EndCard, ReelBackground
+                          PhoneMockup, Cursor, Counter, Captions, EndCard, ReelBackground, Sfx
   lib/                    ReelVideo (σύνθεση σκηνών + ήχος + υπότιτλοι), voiceover, types
   reels/<id>/
     script.ts             το κείμενο του αφηγητή ανά σκηνή

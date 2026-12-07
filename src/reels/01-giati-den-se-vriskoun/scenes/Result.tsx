@@ -5,6 +5,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { theme } from "../../../brand/theme";
+import { Sfx } from "../../../components/Sfx";
 import { useWordFrame } from "../../../lib/ReelVideo";
 import { COMPETITORS } from "./Results";
 import { SearchResults } from "./SearchResults";
@@ -33,6 +34,10 @@ export const Result: React.FC = () => {
           ]}
         />
       </div>
+      {[0, 1, 2].map((i) => (
+        <Sfx key={i} name="tick" at={Math.max(0, youAt - 30) + i * 7} />
+      ))}
+      <Sfx name="success" at={youAt} />
     </AbsoluteFill>
   );
 };

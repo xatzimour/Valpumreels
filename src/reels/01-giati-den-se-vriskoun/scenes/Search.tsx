@@ -7,6 +7,7 @@ import {
 } from "remotion";
 import { theme } from "../../../brand/theme";
 import { PhoneMockup } from "../../../components/PhoneMockup";
+import { Sfx, TypingSfx } from "../../../components/Sfx";
 import { useWordFrame } from "../../../lib/ReelVideo";
 
 const QUERY = "κομμωτήριο κοντά μου";
@@ -53,7 +54,7 @@ export const Search: React.FC = () => {
           color: theme.colors.text,
         }}
       >
-        Η Μαρία ✂️
+        Η Μαρία
       </div>
       <div
         style={{
@@ -89,6 +90,8 @@ export const Search: React.FC = () => {
           </div>
         </PhoneMockup>
       </div>
+      <Sfx name="rise" at={phoneIn - 10} />
+      <TypingSfx from={typeAt - 4} to={typeAt + 28} chars={QUERY.length} />
     </AbsoluteFill>
   );
 };

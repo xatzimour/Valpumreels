@@ -8,6 +8,7 @@ import {
 import { theme } from "../../../brand/theme";
 import { BrowserMockup } from "../../../components/BrowserMockup";
 import { Cursor } from "../../../components/Cursor";
+import { Sfx } from "../../../components/Sfx";
 import { useWordFrame } from "../../../lib/ReelVideo";
 
 const SERVICES = [
@@ -133,6 +134,18 @@ export const Visit: React.FC = () => {
           ]}
         />
       </div>
+      {SERVICES.map((s, i) => (
+        <Sfx key={s.name} name="tick" at={servicesAt + i * 5} />
+      ))}
+      {SERVICES.map((s, i) => (
+        <Sfx
+          key={`p${s.name}`}
+          name="tick"
+          at={pricesAt + i * 4}
+          volume={0.7}
+        />
+      ))}
+      <Sfx name="success" at={bookAt + 6} />
     </AbsoluteFill>
   );
 };

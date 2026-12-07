@@ -1,4 +1,5 @@
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Sfx } from "./Sfx";
 
 type Point = { x: number; y: number; at: number; click?: boolean };
 
@@ -33,26 +34,33 @@ export const Cursor: React.FC<{ path: Point[] }> = ({ path }) => {
     }, 1);
 
   return (
-    <svg
-      width={56}
-      height={56}
-      viewBox="0 0 24 24"
-      style={{
-        position: "absolute",
-        left: x,
-        top: y,
-        transform: `scale(${clickScale})`,
-        transformOrigin: "top left",
-        filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.5))",
-      }}
-    >
-      <path
-        d="M4 2 L4 19 L8.5 14.5 L11.5 21 L14 20 L11 13.5 L17 13.5 Z"
-        fill="#FFFFFF"
-        stroke="#000000"
-        strokeWidth={1.2}
-        strokeLinejoin="round"
-      />
-    </svg>
+    <>
+      {path
+        .filter((p) => p.click)
+        .map((p) => (
+          <Sfx key={p.at} name="click" at={p.at} />
+        ))}
+      <svg
+        width={56}
+        height={56}
+        viewBox="0 0 24 24"
+        style={{
+          position: "absolute",
+          left: x,
+          top: y,
+          transform: `scale(${clickScale})`,
+          transformOrigin: "top left",
+          filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.5))",
+        }}
+      >
+        <path
+          d="M4 2 L4 19 L8.5 14.5 L11.5 21 L14 20 L11 13.5 L17 13.5 Z"
+          fill="#FFFFFF"
+          stroke="#000000"
+          strokeWidth={1.2}
+          strokeLinejoin="round"
+        />
+      </svg>
+    </>
   );
 };
