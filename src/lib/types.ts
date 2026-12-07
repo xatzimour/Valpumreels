@@ -1,0 +1,27 @@
+// Κοινοί τύποι, χωρίς εξαρτήσεις από Remotion,
+// ώστε να τους χρησιμοποιεί και το scripts/generate-voiceover.ts.
+
+export type ScriptScene = {
+  /** Μοναδικό id της σκηνής, π.χ. "01-hook". Γίνεται και όνομα αρχείου ήχου. */
+  id: string;
+  /** Το κείμενο που θα πει ο αφηγητής (ElevenLabs). */
+  narration: string;
+  /** Σημειώσεις για το τι δείχνουμε (για εμάς, δεν εκφωνείται). */
+  visual?: string;
+};
+
+export type ReelScript = {
+  /** Το id του reel = όνομα φακέλου και id της Composition. */
+  id: string;
+  title: string;
+  scenes: ScriptScene[];
+};
+
+/** Συμβατό με τον τύπο Caption του @remotion/captions. */
+export type WordCaption = {
+  text: string;
+  startMs: number;
+  endMs: number;
+  timestampMs: number | null;
+  confidence: number | null;
+};
