@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { stripTags } from "../src/lib/text.ts";
+import { stripTags, toSpoken } from "../src/lib/text.ts";
 import type { ReelScript, WordCaption } from "../src/lib/types.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -112,7 +112,9 @@ for (const scene of script.scenes) {
       headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         // Τα audio tags τα καταλαβαίνει μόνο το v3.
-        text: modelId.startsWith("eleven_v3") ? scene.narration : stripTags(scene.narration),
+        text: modelId.startsWith("eleven_v3")
+          ? toSpoken(scene.narration)
+          : stripTags(toSpoken(scene.narration)),
         model_id: modelId,
         language_code: "el",
         voice_settings: {

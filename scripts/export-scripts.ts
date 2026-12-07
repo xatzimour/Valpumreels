@@ -8,7 +8,7 @@
 import { mkdirSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { stripTags } from "../src/lib/text.ts";
+import { stripTags, toSpoken } from "../src/lib/text.ts";
 import type { ReelScript } from "../src/lib/types.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -104,7 +104,7 @@ for (const r of reels) {
     `Ανέβασε το αρχείο ως \`public/voices/${r.id}/full.mp3\`. Τις σκηνές τις χωρίζουμε εμείς μετά.`,
     "",
     "```text",
-    r.scenes.map((s) => s.narration).join("\n\n"),
+    r.scenes.map((s) => toSpoken(s.narration)).join("\n\n"),
     "```",
     "",
   );
@@ -112,7 +112,7 @@ for (const r of reels) {
   lines.push("## Σκηνές και τι δείχνουμε", "");
   r.scenes.forEach((s) => {
     lines.push(`### ${s.id}`, "");
-    lines.push("```text", s.narration, "```", "");
+    lines.push("```text", toSpoken(s.narration), "```", "");
     if (s.visual) lines.push(`🎬 *${s.visual}*`, "");
   });
 
