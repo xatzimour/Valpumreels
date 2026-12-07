@@ -37,6 +37,7 @@ npm run render -- 01-giati-den-se-vriskoun out/01.mp4
 
 - **Αυτόματα σε κάθε reel:** whoosh σε κάθε αλλαγή σκηνής, κλικ όταν πατάει ο κέρσορας,
   λάμψη στο λογότυπο του τέλους.
+- **Κλείσιμο:** λογότυπο + «Κατασκευή ιστοσελίδων για επιχειρήσεις» + υπηρεσίες· τα κείμενα στο `src/brand/brand.ts`.
 - **Μέσα στις σκηνές:** `<Sfx name="pop" at={useWordFrame("λέξη", 30)} />`, πληκτρολόγηση με
   `<TypingSfx from={..} to={..} chars={..} />`.
 - Διαθέσιμα: `whoosh`, `rise`, `pop`, `tick`, `key1-3`, `click`, `success`, `ding`, `shimmer`, `scan`.

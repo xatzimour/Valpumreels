@@ -20,7 +20,7 @@ import { fullVoiceFile, getReelTimings, ReelTimings } from "./voiceover";
 
 export const TRANSITION_FRAMES = 10;
 /** Διάρκεια του κλεισίματος με το λογότυπο (μετά τη φωνή). */
-export const END_CARD_SECONDS = 2.5;
+export const END_CARD_SECONDS = 3.5;
 
 export type ReelProps = {
   timings: ReelTimings;
