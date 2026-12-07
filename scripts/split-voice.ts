@@ -87,13 +87,6 @@ const detect = (noise: string, d: number): Silence[] => {
 };
 
 const noise = arg("noise") ?? "-38";
-const silences = detect(noise, 0.12);
-const head = silences.find((x) => x.start <= 0.05);
-const tail = silences.find((x) => x.end >= total - 0.05);
-const voiceStart = head ? head.end : 0;
-const voiceEnd = tail ? tail.start : total;
-const pauses = silences.filter((x) => x !== head && x !== tail);
-
 // ——— Συλλαβές από τον ήχο: κορυφές της έντασης (περίπου μία ανά συλλαβή) ———
 const syllablePeaks = (): number[] => {
   const wav = path.join(tmpdir(), `valpum-${process.pid}.wav`);
@@ -155,6 +148,22 @@ const syllablePeaks = (): number[] => {
   return out.map((i) => (i + 0.5) / 100);
 };
 const peaks = syllablePeaks();
+
+// Πολύ σύντομα «κομμάτια ομιλίας» χωρίς καμία συλλαβή (ανάσα, κλικ) μετράνε ως σιωπή.
+const silences = detect(noise, 0.12).reduce<Silence[]>((acc, x) => {
+  const prev = acc[acc.length - 1];
+  const gap = prev ? x.start - prev.end : Infinity;
+  const hasSyllable =
+    prev && peaks.some((t) => t > prev.end - 0.02 && t < x.start + 0.02);
+  if (prev && gap < 0.25 && !hasSyllable) prev.end = x.end;
+  else acc.push({ ...x });
+  return acc;
+}, []);
+const head = silences.find((x) => x.start <= 0.05);
+const tail = silences.find((x) => x.end >= total - 0.05);
+const voiceStart = head ? head.end : 0;
+const voiceEnd = tail ? tail.start : total;
+const pauses = silences.filter((x) => x !== head && x !== tail);
 
 // ——— Μεταγραφή με χρόνους (αν υπάρχει): ο πιο ακριβής συγχρονισμός ———
 // Από το ElevenLabs → Speech to Text: εξαγωγή JSON (με λέξεις) ή SRT, στον φάκελο της φωνής.
