@@ -32,7 +32,7 @@ export const Decision: React.FC = () => {
               style={{
                 marginTop: 50,
                 background: theme.colors.primary,
-                color: "#FFFFFF",
+                color: theme.colors.onPrimary,
                 fontSize: 36,
                 fontWeight: 800,
                 textAlign: "center",

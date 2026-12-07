@@ -22,7 +22,7 @@ export const OutroCTA: React.FC<{
       }}
     >
       <div style={{ transform: `scale(${logoIn})` }}>
-        <Logo height={200} />
+        <Logo height={420} />
       </div>
       <div
         style={{
@@ -43,8 +43,8 @@ export const OutroCTA: React.FC<{
           fontFamily: theme.fontFamily,
           fontWeight: 800,
           fontSize: theme.type.title,
-          color: theme.colors.bg,
-          background: theme.colors.accent,
+          color: theme.colors.onPrimary,
+          background: theme.colors.primary,
           padding: "18px 48px",
           borderRadius: 999,
         }}

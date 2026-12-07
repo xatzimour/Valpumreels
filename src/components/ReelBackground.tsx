@@ -6,7 +6,7 @@ import { theme } from "../brand/theme";
  * διακριτικό πλέγμα και βινιέτα. Κάτω από κάθε σκηνή.
  */
 export const ReelBackground: React.FC<{ glow?: string }> = ({
-  glow = theme.colors.primary,
+  glow = theme.colors.glow,
 }) => {
   const frame = useCurrentFrame();
   const drift = interpolate(frame, [0, 900], [0, 120]);

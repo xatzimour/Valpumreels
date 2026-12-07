@@ -6,16 +6,18 @@ const { fontFamily } = loadFont("normal", {
   subsets: ["latin", "greek"],
 });
 
-// TODO: Ενημέρωση χρωμάτων όταν έρθει το λογότυπο της Valpum.
+// Χρώματα Valpum: χρυσό λογοτύπου + σκούρο μωβ.
 export const theme = {
   fontFamily,
   colors: {
-    bg: "#0B0F1A", // σκούρο φόντο "ντοκιμαντέρ"
-    bgSoft: "#141A2B",
-    primary: "#3B82F6", // κύριο χρώμα brand (placeholder)
-    accent: "#F59E0B", // χρώμα έμφασης (placeholder)
-    text: "#F8FAFC",
-    textMuted: "#94A3B8",
+    bg: "#1A0D2B", // σκούρο μωβ (κύριο φόντο)
+    bgSoft: "#2A1645", // μωβ για κάρτες/επίπεδα
+    glow: "#6A3FA0", // φωτεινό μωβ για λάμψεις στο φόντο
+    primary: "#D5AB71", // χρυσό του λογοτύπου
+    accent: "#F2D29B", // ανοιχτό χρυσό για τονισμό λέξεων
+    onPrimary: "#1A0D2B", // κείμενο πάνω σε χρυσό
+    text: "#FBF7F0",
+    textMuted: "#B9A9CC",
     danger: "#EF4444",
     success: "#22C55E",
   },

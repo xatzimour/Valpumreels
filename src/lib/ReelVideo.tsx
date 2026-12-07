@@ -38,7 +38,7 @@ const ProgressBar: React.FC = () => {
         left: 0,
         height: 10,
         width: `${w}%`,
-        background: theme.colors.accent,
+        background: theme.colors.primary,
       }}
     />
   );

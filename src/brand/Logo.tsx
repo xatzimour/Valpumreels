@@ -1,9 +1,8 @@
 import { Img, staticFile } from "remotion";
 import { theme } from "./theme";
 
-// Όταν προστεθεί το public/brand/logo.svg (ή .png), άλλαξε το LOGO_FILE.
-// Μέχρι τότε εμφανίζεται κειμενικό placeholder.
-const LOGO_FILE: string | null = null; // π.χ. "brand/logo.svg"
+// Το λογότυπο (χρυσό, διάφανο φόντο). Πρωτότυπο: brand/valpum-logo-original.svg
+const LOGO_FILE: string | null = "brand/logo.svg";
 
 export const Logo: React.FC<{ height?: number }> = ({ height = 120 }) => {
   if (LOGO_FILE) {

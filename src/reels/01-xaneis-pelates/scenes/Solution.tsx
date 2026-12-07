@@ -4,7 +4,7 @@ import { BrowserMockup } from "../../../components/BrowserMockup";
 
 /** Η ιστοσελίδα "χτίζεται" μπλοκ-μπλοκ, μετά εμφανίζεται το 24/7. */
 const BLOCKS = [
-  { h: 90, w: "60%", c: "#0F172A" },
+  { h: 90, w: "60%", c: theme.colors.bg },
   { h: 300, w: "100%", c: theme.colors.primary },
   { h: 160, w: "47%", c: "#E2E8F0" },
   { h: 160, w: "47%", c: "#E2E8F0" },
@@ -44,8 +44,8 @@ export const Solution: React.FC = () => {
           top: theme.safe.top,
           right: theme.safe.x,
           transform: `scale(${badge}) rotate(${interpolate(badge, [0, 1], [-30, 8])}deg)`,
-          background: theme.colors.accent,
-          color: theme.colors.bg,
+          background: theme.colors.primary,
+          color: theme.colors.onPrimary,
           fontFamily: theme.fontFamily,
           fontWeight: 800,
           fontSize: 80,
