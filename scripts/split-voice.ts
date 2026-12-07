@@ -14,10 +14,11 @@
  *   --wave=<αρχείο.png> εικόνα κυματομορφής με τα σημεία κοπής (για έλεγχο)
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { stripTags } from "../src/lib/text.ts";
+import { captionWords, stripTags, syllables } from "../src/lib/text.ts";
 import type { ReelScript } from "../src/lib/types.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -52,15 +53,30 @@ const ffmpeg = (args: string[]) => {
 };
 
 const probe = ffmpeg(["-i", full, "-f", "null", "-"]);
-const [h, m, s] = /Duration: (\d+):(\d+):([\d.]+)/.exec(probe)!.slice(1).map(Number);
+const [h, m, s] = /Duration: (\d+):(\d+):([\d.]+)/
+  .exec(probe)!
+  .slice(1)
+  .map(Number);
 const total = h * 3600 + m * 60 + s;
 const n = script.scenes.length;
 
 type Silence = { start: number; end: number };
 const detect = (noise: string, d: number): Silence[] => {
-  const out = ffmpeg(["-i", full, "-af", `silencedetect=noise=${noise}dB:d=${d}`, "-f", "null", "-"]);
-  const st = [...out.matchAll(/silence_start: (-?[\d.]+)/g)].map((x) => Math.max(0, Number(x[1])));
-  const en = [...out.matchAll(/silence_end: ([\d.]+)/g)].map((x) => Number(x[1]));
+  const out = ffmpeg([
+    "-i",
+    full,
+    "-af",
+    `silencedetect=noise=${noise}dB:d=${d}`,
+    "-f",
+    "null",
+    "-",
+  ]);
+  const st = [...out.matchAll(/silence_start: (-?[\d.]+)/g)].map((x) =>
+    Math.max(0, Number(x[1])),
+  );
+  const en = [...out.matchAll(/silence_end: ([\d.]+)/g)].map((x) =>
+    Number(x[1]),
+  );
   return st.map((a, i) => ({ start: a, end: en[i] ?? total }));
 };
 
@@ -72,13 +88,77 @@ const voiceStart = head ? head.end : 0;
 const voiceEnd = tail ? tail.start : total;
 const pauses = silences.filter((x) => x !== head && x !== tail);
 
+// ——— Συλλαβές από τον ήχο: κορυφές της έντασης (περίπου μία ανά συλλαβή) ———
+const syllablePeaks = (): number[] => {
+  const wav = path.join(tmpdir(), `valpum-${process.pid}.wav`);
+  ffmpeg([
+    "-loglevel",
+    "error",
+    "-i",
+    full,
+    "-ac",
+    "1",
+    "-ar",
+    "16000",
+    "-c:a",
+    "pcm_s16le",
+    "-y",
+    wav,
+  ]);
+  const buf = readFileSync(wav);
+  rmSync(wav);
+  const at = buf.indexOf("data") + 8;
+  const pcm = new Int16Array(
+    buf.buffer.slice(
+      buf.byteOffset + at,
+      buf.byteOffset + buf.length - ((buf.length - at) % 2),
+    ),
+  );
+  const HOP = 160; // 10 ms
+  const n = Math.floor(pcm.length / HOP);
+  const db = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let e = 0;
+    for (let j = i * HOP; j < (i + 1) * HOP; j++) e += (pcm[j] / 32768) ** 2;
+    db[i] = 20 * Math.log10(Math.sqrt(e / HOP) + 1e-6);
+  }
+  const win = [0.25, 0.75, 1, 1, 1, 0.75, 0.25].map((x) => x / 5);
+  const sm = db.map((_, i) =>
+    win.reduce(
+      (s, w, k) => s + w * db[Math.min(n - 1, Math.max(0, i + k - 3))],
+      0,
+    ),
+  );
+  const minIn = (a: number, b: number) => {
+    let m = Infinity;
+    for (let i = Math.max(0, a); i < Math.min(n, b); i++)
+      m = Math.min(m, sm[i]);
+    return m;
+  };
+  const out: number[] = [];
+  for (let i = 2; i < n - 2; i++) {
+    if (!(sm[i] >= sm[i - 1] && sm[i] > sm[i + 1] && sm[i] > Number(noise)))
+      continue;
+    if (sm[i] - minIn(i - 12, i) < 1.5 || sm[i] - minIn(i + 1, i + 13) < 1.5)
+      continue;
+    const last = out[out.length - 1];
+    if (last !== undefined && i - last < 8) {
+      if (sm[i] > sm[last]) out[out.length - 1] = i;
+    } else out.push(i);
+  }
+  return out.map((i) => (i + 0.5) / 100);
+};
+const peaks = syllablePeaks();
+
 let cuts: number[];
 const manual = arg("cuts");
 if (manual) {
   cuts = manual.split(",").map(Number);
 } else {
   if (pauses.length < n - 1) {
-    console.error(`Βρέθηκαν ${pauses.length} παύσεις, χρειάζονται ${n - 1}. Δοκίμασε --noise=-32 ή --cuts=...`);
+    console.error(
+      `Βρέθηκαν ${pauses.length} παύσεις, χρειάζονται ${n - 1}. Δοκίμασε --noise=-32 ή --cuts=...`,
+    );
     process.exit(1);
   }
   // Αναμενόμενα όρια σκηνών, αναλογικά με το κείμενο.
@@ -102,9 +182,11 @@ if (manual) {
   const cost = (k: number, p: number) => {
     const mid = (pauses[p].start + pauses[p].end) / 2;
     const len = pauses[p].end - pauses[p].start;
-    return Math.abs(mid - expected[k]) / span * 10 - Math.min(len, 1) * 3;
+    return (Math.abs(mid - expected[k]) / span) * 10 - Math.min(len, 1) * 3;
   };
-  const dp: number[][] = Array.from({ length: K }, () => Array(P).fill(Infinity));
+  const dp: number[][] = Array.from({ length: K }, () =>
+    Array(P).fill(Infinity),
+  );
   const from: number[][] = Array.from({ length: K }, () => Array(P).fill(-1));
   for (let p = 0; p < P; p++) dp[0][p] = cost(0, p);
   for (let k = 1; k < K; k++) {
@@ -119,7 +201,8 @@ if (manual) {
     }
   }
   let best = -1;
-  for (let p = 0; p < P; p++) if (best < 0 || dp[K - 1][p] < dp[K - 1][best]) best = p;
+  for (let p = 0; p < P; p++)
+    if (best < 0 || dp[K - 1][p] < dp[K - 1][best]) best = p;
   const chosen: number[] = [];
   for (let k = K - 1, p = best; k >= 0; p = from[k][p], k--) chosen.unshift(p);
   // Κόψε λίγο πριν ξεκινήσει η επόμενη φράση: η νέα σκηνή εμφανίζεται μαζί με τη φωνή.
@@ -137,17 +220,26 @@ const bounds = [0, ...cuts, total];
 
 type Word = { text: string; startMs: number; endMs: number };
 
-const wordsForScene = (text: string, segStart: number, segEnd: number): Word[] => {
-  const words = stripTags(text).split(/\s+/).filter(Boolean);
+const wordsForScene = (
+  text: string,
+  segStart: number,
+  segEnd: number,
+): Word[] => {
+  const pairs = captionWords(text);
+  const words = pairs.map((p) => p.text);
+  const syl = pairs.map((p) => syllables(p.spoken));
   // όρια φράσεων: μετά από λέξη με στίξη
   const phraseEnds = words
     .map((w, i) => (/[,.;:!?…»]$/.test(w) && i < words.length - 1 ? i : -1))
     .filter((i) => i >= 0);
-  const wWeight = (w: string) => w.replace(/[^\p{L}\p{N}]/gu, "").length + 1;
-  const totalW = words.reduce((s, w) => s + wWeight(w), 0);
+  const wWeight = (i: number) =>
+    syl[i] + (/[,.;:!?…]$/.test(words[i]) ? 0.6 : 0);
+  const totalW = words.reduce((s, _, i) => s + wWeight(i), 0);
 
   const inside = silences.filter((x) => x.start > segStart && x.end < segEnd);
-  const first = silences.find((x) => x.start <= segStart + 0.02 && x.end > segStart);
+  const first = silences.find(
+    (x) => x.start <= segStart + 0.02 && x.end > segStart,
+  );
   const last = silences.find((x) => x.end >= segEnd - 0.02 && x.start < segEnd);
   const speechStart = first ? first.end : segStart;
   const speechEnd = last ? last.start : segEnd;
@@ -155,7 +247,8 @@ const wordsForScene = (text: string, segStart: number, segEnd: number): Word[] =
 
   // αναμενόμενη θέση κάθε ορίου φράσης (αναλογικά με τα γράμματα)
   const expectedAt = (wordIdx: number) => {
-    const before = words.slice(0, wordIdx + 1).reduce((s, w) => s + wWeight(w), 0);
+    let before = 0;
+    for (let i = 0; i <= wordIdx; i++) before += wWeight(i);
     return speechStart + (before / totalW) * span;
   };
 
@@ -180,7 +273,9 @@ const wordsForScene = (text: string, segStart: number, segEnd: number): Word[] =
         move[a][b] = "b";
       }
       if (a > 0 && b > 0) {
-        const c = D[a - 1][b - 1] + Math.abs(mid(inside[b - 1]) - expectedAt(phraseEnds[a - 1]));
+        const c =
+          D[a - 1][b - 1] +
+          Math.abs(mid(inside[b - 1]) - expectedAt(phraseEnds[a - 1]));
         if (c < D[a][b]) {
           D[a][b] = c;
           move[a][b] = "m";
@@ -199,7 +294,8 @@ const wordsForScene = (text: string, segStart: number, segEnd: number): Word[] =
   }
 
   // κομμάτια ομιλίας ανάμεσα στις παύσεις-άγκυρες
-  const groups: Array<{ from: number; to: number; t0: number; t1: number }> = [];
+  const groups: Array<{ from: number; to: number; t0: number; t1: number }> =
+    [];
   let wFrom = 0;
   let tFrom = speechStart;
   for (const a of anchors) {
@@ -209,19 +305,33 @@ const wordsForScene = (text: string, segStart: number, segEnd: number): Word[] =
   }
   groups.push({ from: wFrom, to: words.length - 1, t0: tFrom, t1: speechEnd });
 
+  // Μέσα σε κάθε κομμάτι: οι λέξεις μοιράζονται με βάση τις συλλαβές τους,
+  // πάνω στις συλλαβές που ακούγονται πραγματικά (κορυφές έντασης).
   const out: Word[] = [];
   for (const g of groups) {
-    const gw = words.slice(g.from, g.to + 1);
-    const sum = gw.reduce((s, w) => s + wWeight(w), 0);
-    let t = g.t0;
-    for (const w of gw) {
-      const d = (wWeight(w) / sum) * (g.t1 - g.t0);
+    const idx = Array.from({ length: g.to - g.from + 1 }, (_, k) => g.from + k);
+    const S = idx.reduce((s, i) => s + syl[i], 0);
+    const pk = peaks.filter((t) => t > g.t0 && t < g.t1);
+    // χρόνος για θέση u ∈ [0,1] (0 = αρχή, 1 = τέλος του κομματιού)
+    const xs = [0, ...pk.map((_, j) => (j + 0.5) / pk.length), 1];
+    const ts = [g.t0, ...pk, g.t1];
+    const timeAt = (u: number) => {
+      if (pk.length < 2) return g.t0 + u * (g.t1 - g.t0);
+      let j = 0;
+      while (j < xs.length - 2 && xs[j + 1] < u) j++;
+      const f = (u - xs[j]) / (xs[j + 1] - xs[j] || 1);
+      return ts[j] + f * (ts[j + 1] - ts[j]);
+    };
+    let c = 0;
+    for (const i of idx) {
+      const a = timeAt(c / S);
+      c += syl[i];
+      const b = timeAt(c / S);
       out.push({
-        text: (out.length ? " " : "") + w,
-        startMs: Math.round((t - segStart) * 1000),
-        endMs: Math.round((t + d - segStart) * 1000),
+        text: (out.length ? " " : "") + words[i],
+        startMs: Math.round((a - segStart) * 1000),
+        endMs: Math.round((b - segStart) * 1000),
       });
-      t += d;
     }
   }
   return out;
@@ -238,12 +348,17 @@ const timings = {
     words: wordsForScene(sc.narration, bounds[i], bounds[i + 1]),
   })),
 };
-writeFileSync(path.join(dir, "timings.json"), JSON.stringify(timings, null, 2) + "\n");
+writeFileSync(
+  path.join(dir, "timings.json"),
+  JSON.stringify(timings, null, 2) + "\n",
+);
 
 console.log(`Φωνή: ${total.toFixed(2)}s, ${pauses.length} παύσεις\n`);
 timings.scenes.forEach((t, i) => {
   const txt = stripTags(script.scenes[i].narration).slice(0, 45);
-  console.log(`${t.id.padEnd(16)} ${t.start.toFixed(2).padStart(6)} → ${t.end.toFixed(2).padStart(6)}  «${txt}…»`);
+  console.log(
+    `${t.id.padEnd(16)} ${t.start.toFixed(2).padStart(6)} → ${t.end.toFixed(2).padStart(6)}  «${txt}…»`,
+  );
 });
 console.log(`\n✓ public/voices/${reelId}/timings.json`);
 
@@ -251,13 +366,27 @@ const wave = arg("wave");
 if (wave) {
   const W = 2400;
   const lines = cuts
-    .map((c) => `drawbox=x=${Math.round((c / total) * W)}:y=0:w=3:h=300:color=red@1:t=fill`)
+    .map(
+      (c) =>
+        `drawbox=x=${Math.round((c / total) * W)}:y=0:w=3:h=300:color=red@1:t=fill`,
+    )
     .join(",");
   // Χρειάζεται το ffmpeg του συστήματος (του Remotion δεν έχει showwavespic).
   const r = spawnSync("ffmpeg", [
-    "-loglevel", "error", "-y", "-i", full, "-filter_complex",
+    "-loglevel",
+    "error",
+    "-y",
+    "-i",
+    full,
+    "-filter_complex",
     `showwavespic=s=${W}x300:colors=white,${lines}`,
-    "-frames:v", "1", wave,
+    "-frames:v",
+    "1",
+    wave,
   ]);
-  console.log(r.status === 0 ? `✓ κυματομορφή: ${wave}` : "⚠ δεν βρέθηκε ffmpeg συστήματος για την κυματομορφή");
+  console.log(
+    r.status === 0
+      ? `✓ κυματομορφή: ${wave}`
+      : "⚠ δεν βρέθηκε ffmpeg συστήματος για την κυματομορφή",
+  );
 }

@@ -10,6 +10,9 @@ import {
 import { theme } from "../brand/theme";
 import type { WordCaption } from "../lib/types";
 
+/** Οι υπότιτλοι προηγούνται ελάχιστα της φωνής: το μάτι το αντιλαμβάνεται ως «ακριβώς πάνω». */
+const LEAD_MS = 80;
+
 /**
  * Υπότιτλοι τύπου TikTok: σελίδες λίγων λέξεων,
  * η λέξη που ακούγεται τώρα τονίζεται με το χρώμα έμφασης.
@@ -34,9 +37,12 @@ export const Captions: React.FC<{
     <AbsoluteFill>
       {pages.map((page, i) => {
         const next = pages[i + 1];
-        const from = Math.floor((page.startMs / 1000) * fps);
+        const from = Math.max(
+          0,
+          Math.floor(((page.startMs - LEAD_MS) / 1000) * fps),
+        );
         const until = next
-          ? Math.floor((next.startMs / 1000) * fps)
+          ? Math.floor(((next.startMs - LEAD_MS) / 1000) * fps)
           : Math.ceil(((page.startMs + page.durationMs) / 1000) * fps);
         if (until <= from) return null;
         return (
@@ -46,7 +52,7 @@ export const Captions: React.FC<{
             durationInFrames={until - from}
             layout="none"
           >
-            <CaptionPage page={page} bottom={bottom} />
+            <CaptionPage page={page} bottom={bottom} startFrame={from} />
           </Sequence>
         );
       })}
@@ -57,11 +63,13 @@ export const Captions: React.FC<{
 const CaptionPage: React.FC<{
   page: ReturnType<typeof createTikTokStyleCaptions>["pages"][number];
   bottom: number;
-}> = ({ page, bottom }) => {
+  startFrame: number;
+}> = ({ page, bottom, startFrame }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const pop = spring({ frame, fps, config: { damping: 14, stiffness: 220 } });
-  const nowMs = page.startMs + (frame / fps) * 1000;
+  // χρόνος της φωνής τώρα (+ το μικρό προβάδισμα)
+  const nowMs = ((startFrame + frame) / fps) * 1000 + LEAD_MS;
 
   return (
     <AbsoluteFill
