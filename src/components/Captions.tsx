@@ -91,7 +91,9 @@ const CaptionPage: React.FC<{
           return (
             <span
               key={t.fromMs}
-              style={{ color: active ? theme.colors.accent : theme.colors.text }}
+              style={{
+                color: active ? theme.colors.accent : theme.colors.text,
+              }}
             >
               {t.text}
             </span>

@@ -40,21 +40,17 @@ for (const r of reels) {
   lines.push("## Ενιαία ηχογράφηση (όλο μαζί)", "");
   lines.push(
     "Μοντέλο **Eleven v3**. Επικόλλησε όλο το κείμενο σε **μία** παραγωγή. Τα tags σε [αγκύλες] δεν εκφωνούνται.",
-    `Ανέβασε το αρχείο ως \`public/voices/${r.id}/full.mp3\`. Οι σκηνές κόβονται αυτόματα στα \`[long pause]\`.`,
+    `Ανέβασε το αρχείο ως \`public/voices/${r.id}/full.mp3\`. Τις σκηνές τις χωρίζουμε εμείς μετά.`,
     "",
     "```text",
-    r.scenes.map((s) => s.narration).join(" [long pause]\n\n"),
+    r.scenes.map((s) => s.narration).join("\n\n"),
     "```",
     "",
   );
 
-  lines.push("## Σκηνές (για αναφορά ή ξεχωριστές ηχογραφήσεις)", "");
-  lines.push(
-    `Αν ηχογραφήσεις κάθε σκηνή χωριστά, ανέβασε τα αρχεία στο \`public/voices/${r.id}/\` με αυτά τα ονόματα.`,
-    "",
-  );
+  lines.push("## Σκηνές και τι δείχνουμε", "");
   r.scenes.forEach((s) => {
-    lines.push(`### \`${s.id}.mp3\``, "");
+    lines.push(`### ${s.id}`, "");
     lines.push("```text", s.narration, "```", "");
     if (s.visual) lines.push(`🎬 *${s.visual}*`, "");
   });

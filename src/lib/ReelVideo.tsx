@@ -1,7 +1,7 @@
 import { Audio } from "@remotion/media";
 import { fade } from "@remotion/transitions/fade";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
-import { Fragment } from "react";
+import { createContext, Fragment, useContext } from "react";
 import {
   AbsoluteFill,
   CalculateMetadataFunction,
@@ -12,19 +12,46 @@ import {
 } from "remotion";
 import { theme } from "../brand/theme";
 import { Captions } from "../components/Captions";
+import { EndCard } from "../components/EndCard";
 import { ReelBackground } from "../components/ReelBackground";
-import type { ReelScript } from "./types";
-import { getSceneTimings, SceneTiming, voiceFile } from "./voiceover";
+import type { ReelScript, WordCaption } from "./types";
+import { fullVoiceFile, getReelTimings, ReelTimings } from "./voiceover";
 
 export const TRANSITION_FRAMES = 10;
+/** Διάρκεια του κλεισίματος με το λογότυπο (μετά τη φωνή). */
+export const END_CARD_SECONDS = 2.5;
 
 export type ReelProps = {
-  timings: SceneTiming[];
+  timings: ReelTimings;
   showCaptions: boolean;
 };
 
 /** Κάθε reel αντιστοιχίζει id σκηνής → React component. */
 export type SceneMap = Record<string, React.FC>;
+
+// ——— Συγχρονισμός με τη φωνή μέσα στις σκηνές ———
+
+const SceneWordsContext = createContext<WordCaption[]>([]);
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * Επιστρέφει το frame (μέσα στη σκηνή) όπου ακούγεται μια λέξη,
+ * ώστε τα animations να «πέφτουν» πάνω στη φωνή.
+ * Π.χ. const click = useWordFrame("ραντεβού", 40) // 40 = αν δεν υπάρχει φωνή ακόμα
+ * Αν η λέξη ακούγεται πολλές φορές: useWordFrame("κομμωτήριο", 60, 1) για τη 2η.
+ */
+export const useWordFrame = (word: string, fallback: number, nth = 0) => {
+  const words = useContext(SceneWordsContext);
+  const { fps } = useVideoConfig();
+  const w = words.filter((c) => norm(c.text).startsWith(norm(word)))[nth];
+  return w ? Math.round((w.startMs / 1000) * fps) : fallback;
+};
 
 const ProgressBar: React.FC = () => {
   const frame = useCurrentFrame();
@@ -44,41 +71,88 @@ const ProgressBar: React.FC = () => {
   );
 };
 
-const makeReelComponent = (script: ReelScript, scenes: SceneMap) => {
-  const Reel: React.FC<ReelProps> = ({ timings, showCaptions }) => (
-    <AbsoluteFill style={{ fontFamily: theme.fontFamily }}>
-      <ReelBackground />
-      <TransitionSeries>
-        {timings.map((t, i) => {
-          const Scene = scenes[t.id];
-          return (
-            <Fragment key={t.id}>
-              {i > 0 ? (
-                <TransitionSeries.Transition
-                  presentation={fade()}
-                  timing={linearTiming({ durationInFrames: TRANSITION_FRAMES })}
-                />
-              ) : null}
-              <TransitionSeries.Sequence name={t.id} durationInFrames={t.durationInFrames}>
-                {Scene ? <Scene /> : <MissingScene id={t.id} />}
-                {t.hasAudio ? <Audio src={voiceFile(script.id, t.id)} /> : null}
-                {showCaptions && t.captions.length ? (
-                  <Captions captions={t.captions} />
+/**
+ * Διάρκειες ακολουθιών ώστε η σκηνή i να ξεκινά (οπτικά) ακριβώς
+ * όταν ξεκινά το κομμάτι της στη φωνή, παρά τις επικαλύψεις των μεταβάσεων.
+ */
+const sequenceDurations = (t: ReelTimings, fps: number) => [
+  ...t.scenes.map((s) => s.durationInFrames + TRANSITION_FRAMES),
+  Math.round(END_CARD_SECONDS * fps),
+];
+
+export type ReelOptions = {
+  /** Σκηνές χωρίς υπότιτλους (π.χ. όταν το κείμενο φαίνεται ήδη στην οθόνη). */
+  noCaptions?: string[];
+};
+
+const makeReelComponent = (
+  script: ReelScript,
+  scenes: SceneMap,
+  options: ReelOptions,
+) => {
+  const Reel: React.FC<ReelProps> = ({ timings, showCaptions }) => {
+    const { fps } = useVideoConfig();
+    const durations = sequenceDurations(timings, fps);
+    return (
+      <AbsoluteFill style={{ fontFamily: theme.fontFamily }}>
+        <ReelBackground />
+        <TransitionSeries>
+          {timings.scenes.map((t, i) => {
+            const Scene = scenes[t.id];
+            return (
+              <Fragment key={t.id}>
+                {i > 0 ? (
+                  <TransitionSeries.Transition
+                    presentation={fade()}
+                    timing={linearTiming({
+                      durationInFrames: TRANSITION_FRAMES,
+                    })}
+                  />
                 ) : null}
-              </TransitionSeries.Sequence>
-            </Fragment>
-          );
-        })}
-      </TransitionSeries>
-      <ProgressBar />
-    </AbsoluteFill>
-  );
+                <TransitionSeries.Sequence
+                  name={t.id}
+                  durationInFrames={durations[i]}
+                >
+                  <SceneWordsContext.Provider value={t.captions}>
+                    {Scene ? <Scene /> : <MissingScene id={t.id} />}
+                  </SceneWordsContext.Provider>
+                  {showCaptions &&
+                  t.captions.length &&
+                  !options.noCaptions?.includes(t.id) ? (
+                    <Captions captions={t.captions} />
+                  ) : null}
+                </TransitionSeries.Sequence>
+              </Fragment>
+            );
+          })}
+          <TransitionSeries.Transition
+            presentation={fade()}
+            timing={linearTiming({ durationInFrames: TRANSITION_FRAMES })}
+          />
+          <TransitionSeries.Sequence
+            name="end-card"
+            durationInFrames={durations[durations.length - 1]}
+          >
+            <EndCard />
+          </TransitionSeries.Sequence>
+        </TransitionSeries>
+        {/* Η φωνή παίζει ενιαία από την αρχή ως το τέλος. */}
+        {timings.hasAudio ? <Audio src={fullVoiceFile(script.id)} /> : null}
+        <ProgressBar />
+      </AbsoluteFill>
+    );
+  };
   return Reel;
 };
 
 const MissingScene: React.FC<{ id: string }> = ({ id }) => (
   <AbsoluteFill
-    style={{ justifyContent: "center", alignItems: "center", color: theme.colors.danger, fontSize: 48 }}
+    style={{
+      justifyContent: "center",
+      alignItems: "center",
+      color: theme.colors.danger,
+      fontSize: 48,
+    }}
   >
     Λείπει σκηνή: {id}
   </AbsoluteFill>
@@ -86,16 +160,23 @@ const MissingScene: React.FC<{ id: string }> = ({ id }) => (
 
 /**
  * Δημιουργεί την <Composition> ενός reel.
- * Η διάρκεια βγαίνει αυτόματα από τα mp3 του ElevenLabs.
+ * Η διάρκεια βγαίνει από την ηχογράφηση (full.mp3 + timings.json).
  */
-export const makeReel = (script: ReelScript, scenes: SceneMap) => {
-  const Component = makeReelComponent(script, scenes);
+export const makeReel = (
+  script: ReelScript,
+  scenes: SceneMap,
+  options: ReelOptions = {},
+) => {
+  const Component = makeReelComponent(script, scenes, options);
 
-  const calculateMetadata: CalculateMetadataFunction<ReelProps> = async ({ props }) => {
-    const timings = await getSceneTimings(script, theme.video.fps);
+  const calculateMetadata: CalculateMetadataFunction<ReelProps> = async ({
+    props,
+  }) => {
+    const fps = theme.video.fps;
+    const timings = await getReelTimings(script, fps);
+    const d = sequenceDurations(timings, fps);
     const total =
-      timings.reduce((s, t) => s + t.durationInFrames, 0) -
-      TRANSITION_FRAMES * Math.max(0, timings.length - 1);
+      d.reduce((s, x) => s + x, 0) - TRANSITION_FRAMES * (d.length - 1);
     return { durationInFrames: total, props: { ...props, timings } };
   };
 
@@ -107,7 +188,10 @@ export const makeReel = (script: ReelScript, scenes: SceneMap) => {
       height={theme.video.height}
       fps={theme.video.fps}
       durationInFrames={300}
-      defaultProps={{ timings: [], showCaptions: true }}
+      defaultProps={{
+        timings: { hasAudio: false, scenes: [] },
+        showCaptions: true,
+      }}
       calculateMetadata={calculateMetadata}
     />
   );

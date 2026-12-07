@@ -1,29 +1,29 @@
 /**
- * Κόβει μία ενιαία ηχογράφηση σε σκηνές.
+ * Χωρίζει την ενιαία ηχογράφηση σε σκηνές (χωρίς να κόβει το αρχείο).
  *
- * 1. Στο ElevenLabs επικολλάς ΟΛΟ το κείμενο του reel (ενότητα «Ενιαία ηχογράφηση»
- *    στο content/scripts/<reel>.md). Ανάμεσα στις σκηνές υπάρχει [long pause].
- * 2. Ανεβάζεις το mp3 ως public/voices/<reel>/full.mp3
- * 3. npm run split -- <reel>
+ *   1. Ανεβάζεις public/voices/<reel>/full.mp3 (όλο το κείμενο σε μία παραγωγή ElevenLabs)
+ *   2. npm run split -- <reel>
  *
- * Το script βρίσκει τις μεγαλύτερες σιωπές (όσες σκηνές - 1), κόβει στη μέση τους
- * και γράφει public/voices/<reel>/<scene-id>.mp3 για κάθε σκηνή.
+ * Βρίσκει όλες τις φυσικές παύσεις της φωνής και, για κάθε αλλαγή σκηνής, διαλέγει
+ * την παύση που ταιριάζει καλύτερα με το σημείο όπου «πρέπει» να τελειώνει η σκηνή
+ * (με βάση το μήκος του κειμένου). Γράφει public/voices/<reel>/timings.json.
  *
  * Επιλογές:
- *   --min-silence=0.5   ελάχιστη διάρκεια σιωπής σε δευτ. (προεπιλογή 0.5)
- *   --noise=-35         όριο σιωπής σε dB (προεπιλογή -35)
- *   --cuts=3.2,7.9,...  χειροκίνητα σημεία κοπής (δευτ.), αν η αυτόματη ανίχνευση αστοχήσει
+ *   --cuts=3.2,7.9,...  χειροκίνητα σημεία αλλαγής σκηνής (δευτ.)
+ *   --noise=-38         όριο σιωπής σε dB
+ *   --wave=<αρχείο.png> εικόνα κυματομορφής με τα σημεία κοπής (για έλεγχο)
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { stripTags } from "../src/lib/text.ts";
 import type { ReelScript } from "../src/lib/types.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const reelId = process.argv[2];
 const arg = (name: string) =>
-  process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
+  process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 
 if (!reelId || reelId.startsWith("--")) {
   console.error("Χρήση: npm run split -- <reel-id>");
@@ -35,15 +35,13 @@ const { script } = (await import(
 )) as { script: ReelScript };
 
 const dir = path.join(ROOT, "public/voices", reelId);
-const full = ["full.mp3", "full.wav", "full.m4a"]
-  .map((f) => path.join(dir, f))
-  .find((f) => existsSync(f));
-if (!full) {
+const full = path.join(dir, "full.mp3");
+if (!existsSync(full)) {
   console.error(`Δεν βρέθηκε public/voices/${reelId}/full.mp3`);
   process.exit(1);
 }
 
-// ffmpeg του Remotion (υπάρχει πάντα), αλλιώς του συστήματος.
+// Το ffmpeg που έρχεται με το Remotion.
 const ffmpeg = (args: string[]) => {
   const r = spawnSync("npx", ["remotion", "ffmpeg", "-hide_banner", ...args], {
     cwd: ROOT,
@@ -53,72 +51,117 @@ const ffmpeg = (args: string[]) => {
   return r.stderr;
 };
 
+const probe = ffmpeg(["-i", full, "-f", "null", "-"]);
+const [h, m, s] = /Duration: (\d+):(\d+):([\d.]+)/.exec(probe)!.slice(1).map(Number);
+const total = h * 3600 + m * 60 + s;
 const n = script.scenes.length;
-const info = ffmpeg(["-i", full, "-af", "silencedetect=noise=-90dB:d=0.01", "-f", "null", "-"]);
-const total = Number(/Duration: (\d+):(\d+):([\d.]+)/.exec(info)!.slice(1).reduce(
-  (s, v, i) => s + Number(v) * [3600, 60, 1][i],
-  0,
-));
 
-// Κάθε σκηνή: [αρχή, τέλος] σε δευτερόλεπτα.
-let segments: Array<[number, number]>;
-const LEAD = 0.08; // λίγος «αέρας» πριν τη φωνή
-const TAIL = 0.2; // και μετά
+type Silence = { start: number; end: number };
+const detect = (noise: string, d: number): Silence[] => {
+  const out = ffmpeg(["-i", full, "-af", `silencedetect=noise=${noise}dB:d=${d}`, "-f", "null", "-"]);
+  const st = [...out.matchAll(/silence_start: (-?[\d.]+)/g)].map((x) => Math.max(0, Number(x[1])));
+  const en = [...out.matchAll(/silence_end: ([\d.]+)/g)].map((x) => Number(x[1]));
+  return st.map((a, i) => ({ start: a, end: en[i] ?? total }));
+};
 
+const noise = arg("noise") ?? "-38";
+const silences = detect(noise, 0.12);
+const head = silences.find((x) => x.start <= 0.05);
+const tail = silences.find((x) => x.end >= total - 0.05);
+const voiceStart = head ? head.end : 0;
+const voiceEnd = tail ? tail.start : total;
+const pauses = silences.filter((x) => x !== head && x !== tail);
+
+let cuts: number[];
 const manual = arg("cuts");
 if (manual) {
-  const cuts = manual.split(",").map(Number);
-  if (cuts.length !== n - 1) {
-    console.error(`Χρειάζονται ${n - 1} σημεία κοπής, δόθηκαν ${cuts.length}.`);
-    process.exit(1);
-  }
-  const b = [0, ...cuts, total];
-  segments = script.scenes.map((_, i) => [b[i], b[i + 1]]);
+  cuts = manual.split(",").map(Number);
 } else {
-  const noise = arg("noise") ?? "-35";
-  const minSilence = arg("min-silence") ?? "0.5";
-  const out = ffmpeg([
-    "-i", full, "-af", `silencedetect=noise=${noise}dB:d=${minSilence}`, "-f", "null", "-",
-  ]);
-  const starts = [...out.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1]));
-  const ends = [...out.matchAll(/silence_end: ([\d.]+)/g)].map((m) => Number(m[1]));
-  const all = starts.map((st, i) => ({ start: st, end: ends[i] ?? total }));
-  const head = all.find((x) => x.start <= 0.2);
-  const tail = all.find((x) => x.end >= total - 0.2);
-  const inner = all.filter((x) => x !== head && x !== tail);
-
-  if (inner.length < n - 1) {
-    console.error(
-      `Βρέθηκαν ${inner.length} παύσεις, χρειάζονται ${n - 1}.\n` +
-        `Δοκίμασε --min-silence=0.35 ή βάλε [long pause] ανάμεσα στις σκηνές, ή --cuts=...`,
-    );
+  if (pauses.length < n - 1) {
+    console.error(`Βρέθηκαν ${pauses.length} παύσεις, χρειάζονται ${n - 1}. Δοκίμασε --noise=-32 ή --cuts=...`);
     process.exit(1);
   }
-  const chosen = [...inner]
-    .sort((a, b) => b.end - b.start - (a.end - a.start))
-    .slice(0, n - 1)
-    .sort((a, b) => a.start - b.start);
-
-  const voiceStart = head ? head.end : 0;
-  const voiceEnd = tail ? tail.start : total;
-  segments = script.scenes.map((_, i) => {
-    const from = i === 0 ? voiceStart : chosen[i - 1].end;
-    const to = i === n - 1 ? voiceEnd : chosen[i].start;
-    return [Math.max(0, from - LEAD), Math.min(total, to + TAIL)];
+  // Αναμενόμενα όρια σκηνών, αναλογικά με το κείμενο.
+  const weight = (t: string) => {
+    const w = stripTags(t);
+    return w.length + (w.match(/[.,;:!?…]/g)?.length ?? 0) * 6;
+  };
+  const weights = script.scenes.map((x) => weight(x.narration));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const span = voiceEnd - voiceStart;
+  let acc = 0;
+  const expected = weights.slice(0, -1).map((w) => {
+    acc += w;
+    return voiceStart + (acc / sum) * span;
   });
+
+  // Δυναμικός προγραμματισμός: διάλεξε n-1 παύσεις με σειρά, ελαχιστοποιώντας
+  // την απόσταση από τα αναμενόμενα σημεία, με προτίμηση στις μεγαλύτερες παύσεις.
+  const P = pauses.length;
+  const K = n - 1;
+  const cost = (k: number, p: number) => {
+    const mid = (pauses[p].start + pauses[p].end) / 2;
+    const len = pauses[p].end - pauses[p].start;
+    return Math.abs(mid - expected[k]) / span * 10 - Math.min(len, 1) * 3;
+  };
+  const dp: number[][] = Array.from({ length: K }, () => Array(P).fill(Infinity));
+  const from: number[][] = Array.from({ length: K }, () => Array(P).fill(-1));
+  for (let p = 0; p < P; p++) dp[0][p] = cost(0, p);
+  for (let k = 1; k < K; k++) {
+    for (let p = k; p < P; p++) {
+      for (let q = k - 1; q < p; q++) {
+        const v = dp[k - 1][q] + cost(k, p);
+        if (v < dp[k][p]) {
+          dp[k][p] = v;
+          from[k][p] = q;
+        }
+      }
+    }
+  }
+  let best = -1;
+  for (let p = 0; p < P; p++) if (best < 0 || dp[K - 1][p] < dp[K - 1][best]) best = p;
+  const chosen: number[] = [];
+  for (let k = K - 1, p = best; k >= 0; p = from[k][p], k--) chosen.unshift(p);
+  // Κόψε λίγο πριν ξεκινήσει η επόμενη φράση: η νέα σκηνή εμφανίζεται μαζί με τη φωνή.
+  cuts = chosen.map((p) => Math.max(pauses[p].start, pauses[p].end - 0.15));
 }
 
-script.scenes.forEach((scene, i) => {
-  const [from, to] = segments[i];
-  ffmpeg([
-    "-y", "-i", full, "-ss", from.toFixed(3), "-to", to.toFixed(3),
-    "-c:a", "libmp3lame", "-q:a", "2",
-    path.join(dir, `${scene.id}.mp3`),
-  ]);
-  const words = scene.narration.replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim().slice(0, 50);
-  console.log(`✓ ${scene.id}.mp3  ${from.toFixed(2)}s → ${to.toFixed(2)}s  «${words}…»`);
-});
+if (cuts.length !== n - 1) {
+  console.error(`Χρειάζονται ${n - 1} σημεία, βρέθηκαν ${cuts.length}.`);
+  process.exit(1);
+}
 
-console.log(
-  "\nΆκου τα κομμάτια· αν κάποιο κόπηκε λάθος, ξανατρέξε με --cuts=<δευτ.,δευτ.,...>",
-);
+const bounds = [0, ...cuts, total];
+const timings = {
+  duration: Number(total.toFixed(3)),
+  voiceStart: Number(voiceStart.toFixed(3)),
+  voiceEnd: Number(voiceEnd.toFixed(3)),
+  scenes: script.scenes.map((sc, i) => ({
+    id: sc.id,
+    start: Number(bounds[i].toFixed(3)),
+    end: Number(bounds[i + 1].toFixed(3)),
+  })),
+};
+writeFileSync(path.join(dir, "timings.json"), JSON.stringify(timings, null, 2) + "\n");
+
+console.log(`Φωνή: ${total.toFixed(2)}s, ${pauses.length} παύσεις\n`);
+timings.scenes.forEach((t, i) => {
+  const txt = stripTags(script.scenes[i].narration).slice(0, 45);
+  console.log(`${t.id.padEnd(16)} ${t.start.toFixed(2).padStart(6)} → ${t.end.toFixed(2).padStart(6)}  «${txt}…»`);
+});
+console.log(`\n✓ public/voices/${reelId}/timings.json`);
+
+const wave = arg("wave");
+if (wave) {
+  const W = 2400;
+  const lines = cuts
+    .map((c) => `drawbox=x=${Math.round((c / total) * W)}:y=0:w=3:h=300:color=red@1:t=fill`)
+    .join(",");
+  // Χρειάζεται το ffmpeg του συστήματος (του Remotion δεν έχει showwavespic).
+  const r = spawnSync("ffmpeg", [
+    "-loglevel", "error", "-y", "-i", full, "-filter_complex",
+    `showwavespic=s=${W}x300:colors=white,${lines}`,
+    "-frames:v", "1", wave,
+  ]);
+  console.log(r.status === 0 ? `✓ κυματομορφή: ${wave}` : "⚠ δεν βρέθηκε ffmpeg συστήματος για την κυματομορφή");
+}

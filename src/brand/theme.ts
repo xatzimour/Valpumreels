@@ -33,6 +33,8 @@ export const theme = {
     top: 220,
     bottom: 380,
   },
+  /** Πόσο ψηλότερα κεντράρονται κινητά/browsers, ώστε να μένει χώρος για υπότιτλους. */
+  stageOffset: 300,
   type: {
     headline: 96,
     title: 72,

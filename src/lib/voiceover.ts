@@ -4,25 +4,38 @@ import { stripTags } from "./text";
 import type { ReelScript, WordCaption } from "./types";
 
 /**
- * Οι ηχογραφήσεις μπαίνουν στο:
- *   public/voices/<reel-id>/<scene-id>.mp3
- * π.χ. public/voices/01-xaneis-pelates/01-hook.mp3
+ * Ροή: πρώτα η φωνή, μετά το βίντεο.
  *
- * Προαιρετικά: <scene-id>.captions.json με ακριβείς χρόνους λέξεων.
- * Αν δεν υπάρχει, οι υπότιτλοι μοιράζονται αυτόματα πάνω στη διάρκεια του ήχου.
+ *   public/voices/<reel>/full.mp3      η ενιαία ηχογράφηση (ElevenLabs)
+ *   public/voices/<reel>/timings.json  πού ξεκινά/τελειώνει κάθε σκηνή
+ *                                      (φτιάχνεται με: npm run split -- <reel>)
+ *
+ * Η φωνή παίζει συνεχόμενα σε όλο το βίντεο και οι σκηνές αλλάζουν
+ * ακριβώς στα σημεία του timings.json.
+ * Χωρίς ηχογράφηση: εκτιμώμενη διάρκεια από το κείμενο (για προεπισκόπηση).
  */
 export const VOICES_DIR = "voices";
 
 export type SceneTiming = {
   id: string;
+  /** διάρκεια της σκηνής στη φωνή (frames) */
   durationInFrames: number;
-  /** true αν υπάρχει ήδη ηχογράφηση */
-  hasAudio: boolean;
   captions: WordCaption[];
 };
 
-export const voiceFile = (reelId: string, sceneId: string) =>
-  staticFile(`${VOICES_DIR}/${reelId}/${sceneId}.mp3`);
+export type ReelTimings = {
+  /** true αν υπάρχει full.mp3 + timings.json */
+  hasAudio: boolean;
+  scenes: SceneTiming[];
+};
+
+export type TimingsFile = {
+  duration: number;
+  scenes: Array<{ id: string; start: number; end: number }>;
+};
+
+export const fullVoiceFile = (reelId: string) =>
+  staticFile(`${VOICES_DIR}/${reelId}/full.mp3`);
 
 const getAudioDuration = async (src: string) => {
   const input = new Input({ formats: ALL_FORMATS, source: new UrlSource(src) });
@@ -37,11 +50,12 @@ export const estimateCaptions = (
   text: string,
   durationSeconds: number,
   leadInSeconds = 0.1,
+  tailSeconds = 0.25,
 ): WordCaption[] => {
   const words = stripTags(text).split(/\s+/).filter(Boolean);
-  const weight = (w: string) => w.length + 2 + (/[.,;:!?…]$/.test(w) ? 5 : 0);
+  const weight = (w: string) => w.length + 2 + (/[.,;:!?…»]$/.test(w) ? 5 : 0);
   const total = words.reduce((s, w) => s + weight(w), 0);
-  const usable = Math.max(0.1, durationSeconds - leadInSeconds - 0.15);
+  const usable = Math.max(0.1, durationSeconds - leadInSeconds - tailSeconds);
   let t = leadInSeconds;
   return words.map((w, i) => {
     const d = (weight(w) / total) * usable;
@@ -57,48 +71,46 @@ export const estimateCaptions = (
   });
 };
 
-/**
- * Υπολογίζει τη διάρκεια κάθε σκηνής από την ηχογράφησή της.
- * Αν δεν υπάρχει ακόμα ήχος, εκτιμά τη διάρκεια από το κείμενο
- * (~2.6 λέξεις/δευτ.), ώστε να δουλεύουμε τα visuals πριν τη φωνή.
- */
-export const getSceneTimings = async (
+const estimated = (script: ReelScript, fps: number): ReelTimings => ({
+  hasAudio: false,
+  scenes: script.scenes.map((scene) => {
+    const words = stripTags(scene.narration).split(/\s+/).length;
+    return {
+      id: scene.id,
+      durationInFrames: Math.ceil((words / 2.6 + 0.4) * fps),
+      captions: [],
+    };
+  }),
+});
+
+export const getReelTimings = async (
   script: ReelScript,
   fps: number,
-  /** "αέρας" μετά από κάθε σκηνή, σε δευτερόλεπτα */
-  paddingSeconds = 0.35,
-): Promise<SceneTiming[]> => {
-  return Promise.all(
-    script.scenes.map(async (scene) => {
-      let seconds: number;
-      try {
-        seconds = await getAudioDuration(voiceFile(script.id, scene.id));
-      } catch {
-        const words = stripTags(scene.narration).split(/\s+/).length;
-        return {
-          id: scene.id,
-          durationInFrames: Math.ceil((words / 2.6 + paddingSeconds) * fps),
-          hasAudio: false,
-          captions: [],
-        };
-      }
+): Promise<ReelTimings> => {
+  let file: TimingsFile;
+  try {
+    const res = await fetch(staticFile(`${VOICES_DIR}/${script.id}/timings.json`));
+    if (!res.ok) return estimated(script, fps);
+    file = await res.json();
+    // βεβαιώσου ότι υπάρχει και ο ήχος
+    await getAudioDuration(fullVoiceFile(script.id));
+  } catch {
+    return estimated(script, fps);
+  }
 
-      let captions: WordCaption[] | null = null;
-      try {
-        const res = await fetch(
-          staticFile(`${VOICES_DIR}/${script.id}/${scene.id}.captions.json`),
-        );
-        if (res.ok) captions = await res.json();
-      } catch {
-        // δεν υπάρχουν ακριβείς υπότιτλοι
-      }
-
+  // Όρια σε frames, ώστε το άθροισμα να είναι ακριβώς η διάρκεια της φωνής.
+  const frameAt = (s: number) => Math.round(s * fps);
+  return {
+    hasAudio: true,
+    scenes: script.scenes.map((scene, i) => {
+      const t = file.scenes.find((x) => x.id === scene.id) ?? file.scenes[i];
+      const start = i === 0 ? 0 : t.start;
+      const end = i === script.scenes.length - 1 ? file.duration : t.end;
       return {
         id: scene.id,
-        durationInFrames: Math.ceil((seconds + paddingSeconds) * fps),
-        hasAudio: true,
-        captions: captions ?? estimateCaptions(scene.narration, seconds),
+        durationInFrames: frameAt(end) - frameAt(start),
+        captions: estimateCaptions(scene.narration, end - start, i === 0 ? t.start + 0.05 : 0.1),
       };
     }),
-  );
+  };
 };

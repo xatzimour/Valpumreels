@@ -35,7 +35,10 @@ export const BrowserMockup: React.FC<{
         }}
       >
         {["#FF5F57", "#FEBC2E", "#28C840"].map((c) => (
-          <div key={c} style={{ width: 22, height: 22, borderRadius: 11, background: c }} />
+          <div
+            key={c}
+            style={{ width: 22, height: 22, borderRadius: 11, background: c }}
+          />
         ))}
         <div
           style={{
@@ -54,7 +57,9 @@ export const BrowserMockup: React.FC<{
           🔒 {url}
         </div>
       </div>
-      <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>{children}</div>
+      <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
+        {children}
+      </div>
     </div>
   );
 };

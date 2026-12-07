@@ -9,30 +9,26 @@
 npm install
 npm run dev        # Remotion Studio για προεπισκόπηση
 npm run scripts    # σενάρια → content/scripts/*.md
-npm run render -- 01-xaneis-pelates out/01-xaneis-pelates.mp4
+npm run render -- 01-giati-den-se-vriskoun out/01.mp4
 ```
 
-## Ροή δουλειάς
+## Ροή δουλειάς: πρώτα η φωνή, μετά το βίντεο
 
-1. **Σενάριο:** γράφεται στο `src/reels/<reel>/script.ts` και με `npm run scripts`
-   βγαίνει σε έγγραφο στο `content/scripts/<reel>.md`.
-2. **Φωνή:** στο ElevenLabs (Eleven v3) επικολλάς **όλο** το κείμενο της ενότητας
-   «Ενιαία ηχογράφηση» σε μία παραγωγή και κατεβάζεις το mp3.
-3. **Ανέβασμα:** το αρχείο μπαίνει ως `public/voices/<reel>/full.mp3`.
-4. **Κόψιμο σε σκηνές:** `npm run split -- <reel>` — βρίσκει τα `[long pause]` και γράφει
-   `01-hook.mp3`, `02-...mp3` κ.λπ. Αν κάτι κοπεί λάθος: `--cuts=3.2,7.9,...` (δευτ.).
-5. **Βίντεο:** η διάρκεια κάθε σκηνής προσαρμόζεται αυτόματα στον ήχο και οι
-   υπότιτλοι μοιράζονται πάνω στη φωνή.
+1. **Σενάριο:** γράφεται στο `src/reels/<reel>/script.ts` (πρόβλημα → εξήγηση → λύση) και
+   με `npm run scripts` βγαίνει σε έγγραφο στο `content/scripts/<reel>.md`.
+2. **Φωνή:** στο ElevenLabs (**Eleven v3**) επικολλάς όλο το κείμενο της ενότητας
+   «Ενιαία ηχογράφηση» σε **μία** παραγωγή, με φυσικό ρυθμό.
+3. **Ανέβασμα:** `public/voices/<reel>/full.mp3`.
+4. **Συγχρονισμός:** `npm run split -- <reel>` βρίσκει πού αλλάζει κάθε σκηνή μέσα στη
+   φωνή και γράφει `timings.json`. Αν κάτι δεν πέσει σωστά: `--cuts=3.2,7.9,...` (δευτ.).
+5. **Βίντεο:** η φωνή παίζει ενιαία· οι σκηνές αλλάζουν στα σημεία του `timings.json` και
+   τα animations «πέφτουν» πάνω στις λέξεις (`useWordFrame("λέξη", ...)` μέσα στις σκηνές).
+   Στο τέλος μπαίνει αυτόματα το λογότυπο.
 
-Χωρίς ηχογράφηση, η σκηνή παίζει με εκτιμώμενη διάρκεια, ώστε να δουλεύουμε τα visuals από πριν.
+Χωρίς φωνή, το reel παίζει με εκτιμώμενη διάρκεια, μόνο για προεπισκόπηση.
 
-**Συμβουλές για το ElevenLabs:** μοντέλο **Eleven v3**, ίδια φωνή και ίδιες ρυθμίσεις
-σε όλες τις σκηνές. Τα σενάρια έχουν audio tags σε αγκύλες (`[serious]`, `[pause]`, `[warm]`)
-που δίνουν ύφος και δεν εκφωνούνται· στους υπότιτλους αφαιρούνται αυτόματα.
-Οι αγγλικοί όροι (site, SEO, domain, follow) γράφονται στα αγγλικά, όχι φωνητικά.
-
-*Προαιρετικά:* με API key στο `.env`, το `npm run voice -- <reel>` φτιάχνει όλες τις
-φωνές αυτόματα, με ακριβείς υπότιτλους λέξη-λέξη.
+**ElevenLabs:** τα tags σε αγκύλες (`[calm]`, `[thoughtful]`, `[warm]`) δίνουν ύφος και δεν
+εκφωνούνται· στους υπότιτλους αφαιρούνται αυτόματα. Οι αγγλικοί όροι γράφονται στα αγγλικά.
 
 ## Δομή φακέλων
 
@@ -42,17 +38,17 @@ content/ideas.md          πλάνο θεμάτων για reels
 content/scripts/          τα σενάρια σε έγγραφα, έτοιμα για ηχογράφηση
 scripts/
   export-scripts.ts       σενάρια → content/scripts/*.md
-  split-voice.ts          κόβει το full.mp3 σε σκηνές
+  split-voice.ts          βρίσκει τα όρια των σκηνών μέσα στη φωνή
   generate-voiceover.ts   (προαιρετικό) φωνή μέσω ElevenLabs API
 public/                   αρχεία που φορτώνει το βίντεο (staticFile)
   brand/                  λογότυπο για χρήση στα βίντεο
-  voices/<reel>/          full.mp3 (ενιαία ηχογράφηση) + ένα mp3 ανά σκηνή
+  voices/<reel>/          full.mp3 (η ηχογράφηση) + timings.json (όρια σκηνών)
   music/  sfx/  images/   μουσική, ηχητικά εφέ, εικόνες
 src/
   Root.tsx                λίστα όλων των reels
   brand/                  theme.ts (χρώματα, γραμματοσειρά, μεγέθη), Logo.tsx
   components/             επαναχρησιμοποιούμενα: KineticText, BrowserMockup,
-                          PhoneMockup, Cursor, Counter, Captions, OutroCTA, ReelBackground
+                          PhoneMockup, Cursor, Counter, Captions, EndCard, ReelBackground
   lib/                    ReelVideo (σύνθεση σκηνών + ήχος + υπότιτλοι), voiceover, types
   reels/<id>/
     script.ts             το κείμενο του αφηγητή ανά σκηνή
@@ -62,7 +58,7 @@ src/
 
 ## Νέο reel
 
-1. Αντέγραψε τον φάκελο `src/reels/01-xaneis-pelates` σε π.χ. `src/reels/02-argo-site`.
+1. Αντέγραψε τον φάκελο `src/reels/01-giati-den-se-vriskoun` σε π.χ. `src/reels/02-argo-site`.
 2. Άλλαξε το `id` και τις σκηνές στο `script.ts`.
 3. Φτιάξε τις σκηνές στο `scenes/` και σύνδεσέ τες στο `Reel.tsx`.
 4. Πρόσθεσε το reel στο `src/Root.tsx`.
