@@ -5,9 +5,32 @@ export const script: ReelScript = {
   id: "04-domain-hosting",
   title: "Domain και hosting, με απλά λόγια",
   idea: "Domain = διεύθυνση, hosting = οικόπεδο, site = το σπίτι. Το domain να είναι πάντα στο όνομά σου.",
-  postCaption:
-    "Domain, hosting, site: τρεις έννοιες που μπερδεύουν σχεδόν όλους. 🏡\n\nΑποθήκευσέ το για να το έχεις όταν το χρειαστείς.",
-  hashtags: ["domain", "hosting", "ιστοσελίδα", "webdesign", "valpum"],
+  cover: {
+    kicker: "ΒΑΣΙΚΕΣ ΕΝΝΟΙΕΣ",
+    title: "Domain & hosting, *απλά*",
+    icon: "house",
+  },
+  social: {
+    instagram:
+      "Domain, hosting, site: τι είναι τελικά; 🏡\n\nΣκέψου ένα σπίτι:\n→ Domain = η διεύθυνση (π.χ. valpum.gr)\n→ Hosting = το οικόπεδο, ο υπολογιστής που κρατάει το site online 24 ώρες\n→ Site = το ίδιο το σπίτι, αυτό που βλέπει ο επισκέπτης\n\nΈνα χρήσιμο tip: φρόντισε το domain να είναι καταχωρημένο στο δικό σου όνομα.\n\nΑποθήκευσέ το για να το έχεις όταν το χρειαστείς.",
+    tiktok:
+      "Domain και hosting, εξηγημένα με ένα σπίτι. Δεν θα τα μπερδέψεις ποτέ ξανά.",
+    facebook:
+      "Domain και hosting: δύο λέξεις που ακούει όποιος φτιάχνει site, αλλά σπάνια εξηγούνται καθαρά.\n\nΤο domain είναι η διεύθυνσή σου, το hosting είναι το οικόπεδο και το site είναι το σπίτι που βλέπει ο επισκέπτης.\n\nΚαι ένα σημαντικό tip: το domain να είναι πάντα στο δικό σου όνομα.",
+    youtubeTitle: "Domain και hosting με απλά λόγια #shorts",
+    youtube:
+      "Τι είναι το domain, τι είναι το hosting και πώς συνδέονται με το site σου, με μια απλή αναλογία.",
+    linkedin:
+      "Domain και hosting: δύο βασικές έννοιες που μπερδεύουν πολλούς επιχειρηματίες.\n\nΜια απλή αναλογία: το domain είναι η διεύθυνση, το hosting το οικόπεδο και το site το σπίτι.\n\nΚαι μια πρακτική σύσταση: βεβαιωθείτε ότι το domain της επιχείρησής σας είναι καταχωρημένο στο όνομά σας. Είναι ένα από τα πιο πολύτιμα ψηφιακά της περιουσιακά στοιχεία.",
+  },
+  hashtags: [
+    "domain",
+    "hosting",
+    "ιστοσελίδα",
+    "webdesign",
+    "επιχείρηση",
+    "valpum",
+  ],
   scenes: [
     {
       id: "01-problem",
@@ -19,7 +42,8 @@ export const script: ReelScript = {
       id: "02-explain-domain",
       narration:
         "[thoughtful] Σκέψου ένα σπίτι. Το domain είναι η διεύθυνσή του. Αυτό που γράφει κάποιος για να σε βρει, όπως valpum.gr.",
-      visual: "Γραμματοκιβώτιο με ταμπέλα «valpum.gr»· η διεύθυνση γράφεται στη γραμμή του browser",
+      visual:
+        "Γραμματοκιβώτιο με ταμπέλα «valpum.gr»· η διεύθυνση γράφεται στη γραμμή του browser",
     },
     {
       id: "03-explain-hosting",
@@ -29,8 +53,10 @@ export const script: ReelScript = {
     },
     {
       id: "04-explain-site",
-      narration: "Και το site είναι το ίδιο το σπίτι. Αυτό που βλέπει ο επισκέπτης όταν έρθει.",
-      visual: "Πάνω στο οικόπεδο χτίζεται σπίτι, που γίνεται browser με ιστοσελίδα",
+      narration:
+        "Και το site είναι το ίδιο το σπίτι. Αυτό που βλέπει ο επισκέπτης όταν έρθει.",
+      visual:
+        "Πάνω στο οικόπεδο χτίζεται σπίτι, που γίνεται browser με ιστοσελίδα",
     },
     {
       id: "05-solution",

@@ -22,19 +22,80 @@ const reels: ReelScript[] = [];
 for (const dir of readdirSync(reelsDir).sort()) {
   const file = path.join(reelsDir, dir, "script.ts");
   if (!existsSync(file)) continue;
-  const { script } = (await import(pathToFileURL(file).href)) as { script: ReelScript };
+  const { script } = (await import(pathToFileURL(file).href)) as {
+    script: ReelScript;
+  };
   reels.push(script);
 }
 
+const socialDir = path.join(ROOT, "content/social");
+
+/** content/social/<reel>/README.md: εξώφυλλο + κείμενα ανά πλατφόρμα, έτοιμα για αντιγραφή. */
+const writeSocial = (r: ReelScript) => {
+  const s = r.social!;
+  const tags = (n: number) =>
+    (r.hashtags ?? [])
+      .slice(0, n)
+      .map((h) => `#${h}`)
+      .join(" ");
+  const block = (title: string, text: string) => [
+    `## ${title}`,
+    "",
+    "```text",
+    text,
+    "```",
+    "",
+  ];
+  const dir = path.join(socialDir, r.id);
+  mkdirSync(dir, { recursive: true });
+  const md = [
+    `# ${r.title}`,
+    "",
+    `<img src="./thumbnail.jpg" width="270" alt="Εξώφυλλο">`,
+    "",
+    "Εξώφυλλο: `thumbnail.jpg` (1080×1920). Βίντεο: `npm run render -- " +
+      r.id +
+      " out/" +
+      r.id +
+      ".mp4`",
+    "",
+    ...block("Instagram (Reels)", `${s.instagram}\n\n${tags(8)}`),
+    ...block("TikTok", `${s.tiktok}\n\n${tags(5)}`),
+    ...block("Facebook", `${s.facebook}\n\n${tags(3)}`),
+    "## YouTube Shorts",
+    "",
+    "**Τίτλος**",
+    "",
+    "```text",
+    s.youtubeTitle,
+    "```",
+    "",
+    "**Περιγραφή**",
+    "",
+    "```text",
+    `${s.youtube}\n\n${tags(3)}`,
+    "```",
+    "",
+    ...block("LinkedIn", `${s.linkedin}\n\n${tags(3)}`),
+  ];
+  writeFileSync(path.join(dir, "README.md"), md.join("\n"));
+};
+
 const seconds = (r: ReelScript) =>
   Math.round(
-    r.scenes.reduce((s, sc) => s + stripTags(sc.narration).split(/\s+/).length, 0) / WORDS_PER_SECOND,
+    r.scenes.reduce(
+      (s, sc) => s + stripTags(sc.narration).split(/\s+/).length,
+      0,
+    ) / WORDS_PER_SECOND,
   );
 
 for (const r of reels) {
   const lines: string[] = [];
   lines.push(`# ${r.title}`, "");
-  lines.push(`**id:** \`${r.id}\` · **διάρκεια:** ~${seconds(r)}″ · **σκηνές:** ${r.scenes.length}`, "");
+  lines.push(
+    `**id:** \`${r.id}\` · **διάρκεια:** ~${seconds(r)}″ · **σκηνές:** ${r.scenes.length}`,
+    "",
+  );
   if (r.idea) lines.push(`> ${r.idea}`, "");
 
   lines.push("## Ενιαία ηχογράφηση (όλο μαζί)", "");
@@ -59,11 +120,12 @@ for (const r of reels) {
   lines.push(r.scenes.map((s) => stripTags(s.narration)).join("\n\n"));
   lines.push("```", "");
 
-  if (r.postCaption || r.hashtags?.length) {
-    lines.push("## Περιγραφή ανάρτησης", "", "```text");
-    if (r.postCaption) lines.push(r.postCaption);
-    if (r.hashtags?.length) lines.push("", r.hashtags.map((h) => `#${h}`).join(" "));
-    lines.push("```", "");
+  if (r.social) {
+    lines.push(
+      `Κείμενα ανάρτησης και εξώφυλλο: [content/social/${r.id}](../social/${r.id}/README.md)`,
+      "",
+    );
+    writeSocial(r);
   }
   writeFileSync(path.join(outDir, `${r.id}.md`), lines.join("\n"));
 }
@@ -76,7 +138,8 @@ const index = [
   "| Reel | Τίτλος | Διάρκεια | Σκηνές |",
   "|------|--------|----------|--------|",
   ...reels.map(
-    (r) => `| [\`${r.id}\`](./${r.id}.md) | ${r.title} | ~${seconds(r)}″ | ${r.scenes.length} |`,
+    (r) =>
+      `| [\`${r.id}\`](./${r.id}.md) | ${r.title} | ~${seconds(r)}″ | ${r.scenes.length} |`,
   ),
   "",
 ];

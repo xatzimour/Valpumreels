@@ -31,6 +31,19 @@ npm run render -- 01-giati-den-se-vriskoun out/01.mp4
 **ElevenLabs:** τα tags σε αγκύλες (`[calm]`, `[thoughtful]`, `[warm]`) δίνουν ύφος και δεν
 εκφωνούνται· στους υπότιτλους αφαιρούνται αυτόματα. Οι αγγλικοί όροι γράφονται στα αγγλικά.
 
+## Εξώφυλλα και κείμενα για τα social
+
+Κάθε `script.ts` έχει `cover` (ετικέτα, τίτλος, εικονίδιο), `social` (κείμενα για Instagram,
+TikTok, Facebook, YouTube Shorts, LinkedIn) και `hashtags`.
+
+```bash
+npm run thumbnails   # εξώφυλλα → content/social/<reel>/thumbnail.jpg
+npm run scripts      # κείμενα  → content/social/<reel>/README.md (έτοιμα για αντιγραφή)
+```
+
+Τα εξώφυλλα είναι 1080×1920 με το περιεχόμενο στο κέντρο, ώστε να φαίνονται σωστά και στο
+πλέγμα του προφίλ.
+
 ## Ηχητικά εφέ
 
 Τα εφέ είναι δικά μας (συνθετικά, χωρίς άδειες): `python3 scripts/make-sfx.py` → `public/sfx/*.wav`.
@@ -50,6 +63,7 @@ npm run render -- 01-giati-den-se-vriskoun out/01.mp4
 brand/                    πρωτότυπα αρχεία brand (λογότυπο κ.λπ.)
 content/ideas.md          πλάνο θεμάτων για reels
 content/scripts/          τα σενάρια σε έγγραφα, έτοιμα για ηχογράφηση
+content/social/<reel>/    εξώφυλλο + κείμενα ανάρτησης ανά πλατφόρμα
 scripts/
   export-scripts.ts       σενάρια → content/scripts/*.md
   split-voice.ts          βρίσκει τα όρια των σκηνών μέσα στη φωνή

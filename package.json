@@ -43,7 +43,8 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "scripts": "node scripts/export-scripts.ts",
-    "split": "node scripts/split-voice.ts"
+    "split": "node scripts/split-voice.ts",
+    "thumbnails": "node scripts/render-thumbnails.ts"
   },
   "allowScripts": {
     "esbuild": false

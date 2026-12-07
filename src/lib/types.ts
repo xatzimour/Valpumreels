@@ -1,3 +1,5 @@
+import type { IconName } from "../components/LineIcon";
+
 // Κοινοί τύποι, χωρίς εξαρτήσεις από Remotion,
 // ώστε να τους χρησιμοποιεί και το scripts/generate-voiceover.ts.
 
@@ -20,8 +22,17 @@ export type ReelScript = {
   title: string;
   /** Η ιδέα / τι μαθαίνει ο θεατής, σε μία πρόταση. */
   idea?: string;
-  /** Κείμενο για την περιγραφή της ανάρτησης στο Instagram/TikTok. */
-  postCaption?: string;
+  /** Εξώφυλλο: μικρή ετικέτα, τίτλος (*λέξη* = χρυσό), εικονίδιο. */
+  cover?: { kicker: string; title: string; icon: IconName };
+  /** Κείμενα ανάρτησης ανά πλατφόρμα. */
+  social?: {
+    instagram: string;
+    tiktok: string;
+    facebook: string;
+    youtubeTitle: string;
+    youtube: string;
+    linkedin: string;
+  };
   hashtags?: string[];
   scenes: ScriptScene[];
 };
