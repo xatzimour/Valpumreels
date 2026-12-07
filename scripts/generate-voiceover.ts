@@ -16,6 +16,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { stripTags } from "../src/lib/text.ts";
 import type { ReelScript, WordCaption } from "../src/lib/types.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -30,7 +31,7 @@ if (!reelId || reelId.startsWith("--")) {
 
 const apiKey = process.env.ELEVENLABS_API_KEY;
 const voiceId = process.env.ELEVENLABS_VOICE_ID;
-const modelId = process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
+const modelId = process.env.ELEVENLABS_MODEL_ID || "eleven_v3";
 
 if (!apiKey || !voiceId) {
   console.error("Λείπει ELEVENLABS_API_KEY ή ELEVENLABS_VOICE_ID στο .env (δες .env.example).");
@@ -110,7 +111,8 @@ for (const scene of script.scenes) {
       method: "POST",
       headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        text: scene.narration,
+        // Τα audio tags τα καταλαβαίνει μόνο το v3.
+        text: modelId.startsWith("eleven_v3") ? scene.narration : stripTags(scene.narration),
         model_id: modelId,
         language_code: "el",
         voice_settings: {

@@ -1,5 +1,6 @@
 import { ALL_FORMATS, Input, UrlSource } from "mediabunny";
 import { staticFile } from "remotion";
+import { stripTags } from "./text";
 import type { ReelScript, WordCaption } from "./types";
 
 /**
@@ -37,7 +38,7 @@ export const estimateCaptions = (
   durationSeconds: number,
   leadInSeconds = 0.1,
 ): WordCaption[] => {
-  const words = text.split(/\s+/).filter(Boolean);
+  const words = stripTags(text).split(/\s+/).filter(Boolean);
   const weight = (w: string) => w.length + 2 + (/[.,;:!?…]$/.test(w) ? 5 : 0);
   const total = words.reduce((s, w) => s + weight(w), 0);
   const usable = Math.max(0.1, durationSeconds - leadInSeconds - 0.15);
@@ -73,7 +74,7 @@ export const getSceneTimings = async (
       try {
         seconds = await getAudioDuration(voiceFile(script.id, scene.id));
       } catch {
-        const words = scene.narration.split(/\s+/).length;
+        const words = stripTags(scene.narration).split(/\s+/).length;
         return {
           id: scene.id,
           durationInFrames: Math.ceil((words / 2.6 + paddingSeconds) * fps),

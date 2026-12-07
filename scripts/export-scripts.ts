@@ -8,6 +8,7 @@
 import { mkdirSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { stripTags } from "../src/lib/text.ts";
 import type { ReelScript } from "../src/lib/types.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -27,7 +28,7 @@ for (const dir of readdirSync(reelsDir).sort()) {
 
 const seconds = (r: ReelScript) =>
   Math.round(
-    r.scenes.reduce((s, sc) => s + sc.narration.split(/\s+/).length, 0) / WORDS_PER_SECOND,
+    r.scenes.reduce((s, sc) => s + stripTags(sc.narration).split(/\s+/).length, 0) / WORDS_PER_SECOND,
   );
 
 for (const r of reels) {
@@ -40,6 +41,8 @@ for (const r of reels) {
   lines.push(
     `Ανέβασε κάθε αρχείο στο \`public/voices/${r.id}/\` με **ακριβώς** αυτό το όνομα.`,
     "",
+    "Μοντέλο: **Eleven v3** (τα tags σε [αγκύλες] δεν εκφωνούνται, δίνουν ύφος). Επικόλλησε το κείμενο κάθε σκηνής ως έχει.",
+    "",
   );
   r.scenes.forEach((s) => {
     lines.push(`### \`${s.id}.mp3\``, "");
@@ -47,8 +50,8 @@ for (const r of reels) {
     if (s.visual) lines.push(`🎬 *${s.visual}*`, "");
   });
 
-  lines.push("## Όλο το κείμενο μαζί", "", "```text");
-  lines.push(r.scenes.map((s) => s.narration).join("\n\n"));
+  lines.push("## Όλο το κείμενο μαζί (χωρίς tags)", "", "```text");
+  lines.push(r.scenes.map((s) => stripTags(s.narration)).join("\n\n"));
   lines.push("```", "");
 
   if (r.postCaption || r.hashtags?.length) {
