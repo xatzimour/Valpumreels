@@ -42,7 +42,8 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "scripts": "node scripts/export-scripts.ts"
+    "scripts": "node scripts/export-scripts.ts",
+    "split": "node scripts/split-voice.ts"
   },
   "allowScripts": {
     "esbuild": false
