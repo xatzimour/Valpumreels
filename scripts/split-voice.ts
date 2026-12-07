@@ -132,6 +132,101 @@ if (cuts.length !== n - 1) {
 }
 
 const bounds = [0, ...cuts, total];
+
+// ——— Χρονισμός λέξεων: κάθε φράση (ως το κόμμα/τελεία) «δένεται» σε πραγματική παύση ———
+
+type Word = { text: string; startMs: number; endMs: number };
+
+const wordsForScene = (text: string, segStart: number, segEnd: number): Word[] => {
+  const words = stripTags(text).split(/\s+/).filter(Boolean);
+  // όρια φράσεων: μετά από λέξη με στίξη
+  const phraseEnds = words
+    .map((w, i) => (/[,.;:!?…»]$/.test(w) && i < words.length - 1 ? i : -1))
+    .filter((i) => i >= 0);
+  const wWeight = (w: string) => w.replace(/[^\p{L}\p{N}]/gu, "").length + 1;
+  const totalW = words.reduce((s, w) => s + wWeight(w), 0);
+
+  const inside = silences.filter((x) => x.start > segStart && x.end < segEnd);
+  const first = silences.find((x) => x.start <= segStart + 0.02 && x.end > segStart);
+  const last = silences.find((x) => x.end >= segEnd - 0.02 && x.start < segEnd);
+  const speechStart = first ? first.end : segStart;
+  const speechEnd = last ? last.start : segEnd;
+  const span = speechEnd - speechStart;
+
+  // αναμενόμενη θέση κάθε ορίου φράσης (αναλογικά με τα γράμματα)
+  const expectedAt = (wordIdx: number) => {
+    const before = words.slice(0, wordIdx + 1).reduce((s, w) => s + wWeight(w), 0);
+    return speechStart + (before / totalW) * span;
+  };
+
+  // Ευθυγράμμιση ορίων φράσεων με παύσεις. Επιτρέπεται να μείνει κόμμα χωρίς παύση
+  // (ο αφηγητής δεν σταμάτησε) ή παύση χωρίς κόμμα (ανάσα/έμφαση).
+  const mid = (p: Silence) => (p.start + p.end) / 2;
+  const SKIP_PHRASE = 0.6;
+  const skipPause = (p: Silence) => 0.15 + (p.end - p.start) * 2;
+  const A = phraseEnds.length;
+  const B = inside.length;
+  const D = Array.from({ length: A + 1 }, () => Array(B + 1).fill(Infinity));
+  const move = Array.from({ length: A + 1 }, () => Array(B + 1).fill(""));
+  D[0][0] = 0;
+  for (let a = 0; a <= A; a++)
+    for (let b = 0; b <= B; b++) {
+      if (a > 0 && D[a - 1][b] + SKIP_PHRASE < D[a][b]) {
+        D[a][b] = D[a - 1][b] + SKIP_PHRASE;
+        move[a][b] = "a";
+      }
+      if (b > 0 && D[a][b - 1] + skipPause(inside[b - 1]) < D[a][b]) {
+        D[a][b] = D[a][b - 1] + skipPause(inside[b - 1]);
+        move[a][b] = "b";
+      }
+      if (a > 0 && b > 0) {
+        const c = D[a - 1][b - 1] + Math.abs(mid(inside[b - 1]) - expectedAt(phraseEnds[a - 1]));
+        if (c < D[a][b]) {
+          D[a][b] = c;
+          move[a][b] = "m";
+        }
+      }
+    }
+  const anchors: Array<{ word: number; pause: Silence }> = [];
+  for (let a = A, b = B; a > 0 || b > 0; ) {
+    const mv = move[a][b];
+    if (mv === "m") {
+      anchors.unshift({ word: phraseEnds[a - 1], pause: inside[b - 1] });
+      a--;
+      b--;
+    } else if (mv === "a") a--;
+    else b--;
+  }
+
+  // κομμάτια ομιλίας ανάμεσα στις παύσεις-άγκυρες
+  const groups: Array<{ from: number; to: number; t0: number; t1: number }> = [];
+  let wFrom = 0;
+  let tFrom = speechStart;
+  for (const a of anchors) {
+    groups.push({ from: wFrom, to: a.word, t0: tFrom, t1: a.pause.start });
+    wFrom = a.word + 1;
+    tFrom = a.pause.end;
+  }
+  groups.push({ from: wFrom, to: words.length - 1, t0: tFrom, t1: speechEnd });
+
+  const out: Word[] = [];
+  for (const g of groups) {
+    const gw = words.slice(g.from, g.to + 1);
+    const sum = gw.reduce((s, w) => s + wWeight(w), 0);
+    let t = g.t0;
+    for (const w of gw) {
+      const d = (wWeight(w) / sum) * (g.t1 - g.t0);
+      out.push({
+        text: (out.length ? " " : "") + w,
+        startMs: Math.round((t - segStart) * 1000),
+        endMs: Math.round((t + d - segStart) * 1000),
+      });
+      t += d;
+    }
+  }
+  return out;
+};
+
 const timings = {
   duration: Number(total.toFixed(3)),
   voiceStart: Number(voiceStart.toFixed(3)),
@@ -140,6 +235,7 @@ const timings = {
     id: sc.id,
     start: Number(bounds[i].toFixed(3)),
     end: Number(bounds[i + 1].toFixed(3)),
+    words: wordsForScene(sc.narration, bounds[i], bounds[i + 1]),
   })),
 };
 writeFileSync(path.join(dir, "timings.json"), JSON.stringify(timings, null, 2) + "\n");

@@ -31,7 +31,13 @@ export type ReelTimings = {
 
 export type TimingsFile = {
   duration: number;
-  scenes: Array<{ id: string; start: number; end: number }>;
+  scenes: Array<{
+    id: string;
+    start: number;
+    end: number;
+    /** χρόνοι λέξεων (ms από την αρχή της σκηνής), από το npm run split */
+    words?: Array<{ text: string; startMs: number; endMs: number }>;
+  }>;
 };
 
 export const fullVoiceFile = (reelId: string) =>
@@ -109,7 +115,13 @@ export const getReelTimings = async (
       return {
         id: scene.id,
         durationInFrames: frameAt(end) - frameAt(start),
-        captions: estimateCaptions(scene.narration, end - start, i === 0 ? t.start + 0.05 : 0.1),
+        captions: t.words?.length
+          ? t.words.map((w) => ({
+              ...w,
+              timestampMs: Math.round((w.startMs + w.endMs) / 2),
+              confidence: null,
+            }))
+          : estimateCaptions(scene.narration, end - start),
       };
     }),
   };

@@ -1,0 +1,621 @@
+{
+  "duration": 48.04,
+  "voiceStart": 0.162,
+  "voiceEnd": 47.825,
+  "scenes": [
+    {
+      "id": "01-hook",
+      "start": 0,
+      "end": 7.961,
+      "words": [
+        {
+          "text": "Γιατί",
+          "startMs": 162,
+          "endMs": 557
+        },
+        {
+          "text": " κάποιες",
+          "startMs": 557,
+          "endMs": 1084
+        },
+        {
+          "text": " επιχειρήσεις",
+          "startMs": 1084,
+          "endMs": 1940
+        },
+        {
+          "text": " τις",
+          "startMs": 1940,
+          "endMs": 2203
+        },
+        {
+          "text": " βρίσκεις",
+          "startMs": 2203,
+          "endMs": 2796
+        },
+        {
+          "text": " αμέσως",
+          "startMs": 2796,
+          "endMs": 3257
+        },
+        {
+          "text": " online,",
+          "startMs": 3257,
+          "endMs": 3718
+        },
+        {
+          "text": " ενώ",
+          "startMs": 3959,
+          "endMs": 4249
+        },
+        {
+          "text": " άλλες,",
+          "startMs": 4249,
+          "endMs": 4685
+        },
+        {
+          "text": " όσο",
+          "startMs": 4921,
+          "endMs": 5149
+        },
+        {
+          "text": " καλές",
+          "startMs": 5149,
+          "endMs": 5492
+        },
+        {
+          "text": " κι",
+          "startMs": 5492,
+          "endMs": 5664
+        },
+        {
+          "text": " αν",
+          "startMs": 5664,
+          "endMs": 5835
+        },
+        {
+          "text": " είναι,",
+          "startMs": 5835,
+          "endMs": 6178
+        },
+        {
+          "text": " μένουν",
+          "startMs": 6404,
+          "endMs": 6915
+        },
+        {
+          "text": " αόρατες;",
+          "startMs": 6915,
+          "endMs": 7499
+        }
+      ]
+    },
+    {
+      "id": "02-search",
+      "start": 7.961,
+      "end": 14.244,
+      "words": [
+        {
+          "text": "Η",
+          "startMs": 150,
+          "endMs": 285
+        },
+        {
+          "text": " Μαρία",
+          "startMs": 285,
+          "endMs": 691
+        },
+        {
+          "text": " ψάχνει",
+          "startMs": 691,
+          "endMs": 1164
+        },
+        {
+          "text": " κομμωτήριο.",
+          "startMs": 1164,
+          "endMs": 1907
+        },
+        {
+          "text": " Πιάνει",
+          "startMs": 2370,
+          "endMs": 2740
+        },
+        {
+          "text": " το",
+          "startMs": 2740,
+          "endMs": 2898
+        },
+        {
+          "text": " κινητό",
+          "startMs": 2898,
+          "endMs": 3268
+        },
+        {
+          "text": " της",
+          "startMs": 3268,
+          "endMs": 3480
+        },
+        {
+          "text": " και",
+          "startMs": 3480,
+          "endMs": 3691
+        },
+        {
+          "text": " γράφει:",
+          "startMs": 3691,
+          "endMs": 4061
+        },
+        {
+          "text": " «κομμωτήριο",
+          "startMs": 4539,
+          "endMs": 5259
+        },
+        {
+          "text": " κοντά",
+          "startMs": 5259,
+          "endMs": 5653
+        },
+        {
+          "text": " μου».",
+          "startMs": 5653,
+          "endMs": 5915
+        }
+      ]
+    },
+    {
+      "id": "03-results",
+      "start": 14.244,
+      "end": 21.69,
+      "words": [
+        {
+          "text": "Της",
+          "startMs": 150,
+          "endMs": 382
+        },
+        {
+          "text": " εμφανίζονται",
+          "startMs": 382,
+          "endMs": 1134
+        },
+        {
+          "text": " τρεις",
+          "startMs": 1134,
+          "endMs": 1482
+        },
+        {
+          "text": " επιλογές.",
+          "startMs": 1482,
+          "endMs": 2003
+        },
+        {
+          "text": " Το",
+          "startMs": 2546,
+          "endMs": 2713
+        },
+        {
+          "text": " κομμωτήριο",
+          "startMs": 2713,
+          "endMs": 3326
+        },
+        {
+          "text": " της",
+          "startMs": 3326,
+          "endMs": 3548
+        },
+        {
+          "text": " γειτονιάς",
+          "startMs": 3548,
+          "endMs": 4105
+        },
+        {
+          "text": " της,",
+          "startMs": 4105,
+          "endMs": 4328
+        },
+        {
+          "text": " με",
+          "startMs": 4328,
+          "endMs": 4495
+        },
+        {
+          "text": " χρόνια",
+          "startMs": 4495,
+          "endMs": 4884
+        },
+        {
+          "text": " εμπειρίας,",
+          "startMs": 4884,
+          "endMs": 5441
+        },
+        {
+          "text": " δεν",
+          "startMs": 5801,
+          "endMs": 6024
+        },
+        {
+          "text": " είναι",
+          "startMs": 6024,
+          "endMs": 6358
+        },
+        {
+          "text": " ανάμεσά",
+          "startMs": 6358,
+          "endMs": 6804
+        },
+        {
+          "text": " τους.",
+          "startMs": 6804,
+          "endMs": 7082
+        }
+      ]
+    },
+    {
+      "id": "04-explain",
+      "start": 21.69,
+      "end": 31.044,
+      "words": [
+        {
+          "text": "Ο",
+          "startMs": 150,
+          "endMs": 292
+        },
+        {
+          "text": " λόγος",
+          "startMs": 292,
+          "endMs": 718
+        },
+        {
+          "text": " είναι",
+          "startMs": 718,
+          "endMs": 1144
+        },
+        {
+          "text": " απλός.",
+          "startMs": 1144,
+          "endMs": 1571
+        },
+        {
+          "text": " Η",
+          "startMs": 2053,
+          "endMs": 2179
+        },
+        {
+          "text": " Google",
+          "startMs": 2179,
+          "endMs": 2620
+        },
+        {
+          "text": " προτείνει",
+          "startMs": 2620,
+          "endMs": 3250
+        },
+        {
+          "text": " πρώτα",
+          "startMs": 3250,
+          "endMs": 3628
+        },
+        {
+          "text": " επιχειρήσεις",
+          "startMs": 3628,
+          "endMs": 4446
+        },
+        {
+          "text": " με",
+          "startMs": 4446,
+          "endMs": 4635
+        },
+        {
+          "text": " site",
+          "startMs": 4635,
+          "endMs": 4950
+        },
+        {
+          "text": " που",
+          "startMs": 4950,
+          "endMs": 5202
+        },
+        {
+          "text": " λέει",
+          "startMs": 5202,
+          "endMs": 5517
+        },
+        {
+          "text": " ξεκάθαρα",
+          "startMs": 5517,
+          "endMs": 6084
+        },
+        {
+          "text": " τι",
+          "startMs": 6084,
+          "endMs": 6273
+        },
+        {
+          "text": " κάνουν,",
+          "startMs": 6273,
+          "endMs": 6714
+        },
+        {
+          "text": " πού",
+          "startMs": 6970,
+          "endMs": 7195
+        },
+        {
+          "text": " βρίσκονται",
+          "startMs": 7195,
+          "endMs": 7815
+        },
+        {
+          "text": " και",
+          "startMs": 7815,
+          "endMs": 8040
+        },
+        {
+          "text": " πώς",
+          "startMs": 8040,
+          "endMs": 8265
+        },
+        {
+          "text": " θα",
+          "startMs": 8265,
+          "endMs": 8434
+        },
+        {
+          "text": " τις",
+          "startMs": 8434,
+          "endMs": 8660
+        },
+        {
+          "text": " βρεις.",
+          "startMs": 8660,
+          "endMs": 8997
+        }
+      ]
+    },
+    {
+      "id": "05-visit",
+      "start": 31.044,
+      "end": 37.437,
+      "words": [
+        {
+          "text": "Κι",
+          "startMs": 150,
+          "endMs": 362
+        },
+        {
+          "text": " όταν",
+          "startMs": 362,
+          "endMs": 716
+        },
+        {
+          "text": " μπαίνει",
+          "startMs": 716,
+          "endMs": 1281
+        },
+        {
+          "text": " σε",
+          "startMs": 1281,
+          "endMs": 1493
+        },
+        {
+          "text": " ένα",
+          "startMs": 1493,
+          "endMs": 1776
+        },
+        {
+          "text": " site,",
+          "startMs": 1776,
+          "endMs": 2129
+        },
+        {
+          "text": " θέλει",
+          "startMs": 2129,
+          "endMs": 2553
+        },
+        {
+          "text": " να",
+          "startMs": 2553,
+          "endMs": 2765
+        },
+        {
+          "text": " δει",
+          "startMs": 2765,
+          "endMs": 3048
+        },
+        {
+          "text": " γρήγορα",
+          "startMs": 3048,
+          "endMs": 3614
+        },
+        {
+          "text": " τις",
+          "startMs": 3614,
+          "endMs": 3896
+        },
+        {
+          "text": " υπηρεσίες,",
+          "startMs": 3896,
+          "endMs": 4603
+        },
+        {
+          "text": " τις",
+          "startMs": 4750,
+          "endMs": 4887
+        },
+        {
+          "text": " τιμές",
+          "startMs": 4887,
+          "endMs": 5094
+        },
+        {
+          "text": " και",
+          "startMs": 5094,
+          "endMs": 5232
+        },
+        {
+          "text": " πώς",
+          "startMs": 5232,
+          "endMs": 5370
+        },
+        {
+          "text": " θα",
+          "startMs": 5370,
+          "endMs": 5473
+        },
+        {
+          "text": " κλείσει",
+          "startMs": 5473,
+          "endMs": 5748
+        },
+        {
+          "text": " ραντεβού.",
+          "startMs": 5748,
+          "endMs": 6058
+        }
+      ]
+    },
+    {
+      "id": "06-solution",
+      "start": 37.437,
+      "end": 44.401,
+      "words": [
+        {
+          "text": "Ένα",
+          "startMs": 150,
+          "endMs": 456
+        },
+        {
+          "text": " γρήγορο,",
+          "startMs": 456,
+          "endMs": 1069
+        },
+        {
+          "text": " οργανωμένο",
+          "startMs": 1069,
+          "endMs": 1912
+        },
+        {
+          "text": " site",
+          "startMs": 1912,
+          "endMs": 2295
+        },
+        {
+          "text": " κάνει",
+          "startMs": 2295,
+          "endMs": 2755
+        },
+        {
+          "text": " ακριβώς",
+          "startMs": 2755,
+          "endMs": 3368
+        },
+        {
+          "text": " αυτό,",
+          "startMs": 3368,
+          "endMs": 3751
+        },
+        {
+          "text": " και",
+          "startMs": 4086,
+          "endMs": 4304
+        },
+        {
+          "text": " παρουσιάζει",
+          "startMs": 4304,
+          "endMs": 4956
+        },
+        {
+          "text": " τη",
+          "startMs": 4956,
+          "endMs": 5119
+        },
+        {
+          "text": " δουλειά",
+          "startMs": 5119,
+          "endMs": 5554
+        },
+        {
+          "text": " σου",
+          "startMs": 5554,
+          "endMs": 5772
+        },
+        {
+          "text": " όπως",
+          "startMs": 5772,
+          "endMs": 6044
+        },
+        {
+          "text": " της",
+          "startMs": 6044,
+          "endMs": 6261
+        },
+        {
+          "text": " αξίζει.",
+          "startMs": 6261,
+          "endMs": 6642
+        }
+      ]
+    },
+    {
+      "id": "07-result",
+      "start": 44.401,
+      "end": 48.04,
+      "words": [
+        {
+          "text": "Και",
+          "startMs": 150,
+          "endMs": 346
+        },
+        {
+          "text": " την",
+          "startMs": 346,
+          "endMs": 541
+        },
+        {
+          "text": " επόμενη",
+          "startMs": 541,
+          "endMs": 932
+        },
+        {
+          "text": " φορά",
+          "startMs": 932,
+          "endMs": 1177
+        },
+        {
+          "text": " που",
+          "startMs": 1177,
+          "endMs": 1372
+        },
+        {
+          "text": " κάποιος",
+          "startMs": 1372,
+          "endMs": 1764
+        },
+        {
+          "text": " θα",
+          "startMs": 1764,
+          "endMs": 1910
+        },
+        {
+          "text": " ψάξει,",
+          "startMs": 1910,
+          "endMs": 2204
+        },
+        {
+          "text": " θα",
+          "startMs": 2512,
+          "endMs": 2707
+        },
+        {
+          "text": " βρει",
+          "startMs": 2707,
+          "endMs": 3033
+        },
+        {
+          "text": " εσένα.",
+          "startMs": 3033,
+          "endMs": 3424
+        }
+      ]
+    }
+  ]
+}
