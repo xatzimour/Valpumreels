@@ -54,6 +54,30 @@ const ICONS = {
       <path d="M9 8h6" />
     </>
   ),
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="8.5" cy="9.5" r="1.6" />
+      <path d="M21 16l-5-5-8 9" />
+    </>
+  ),
+  server: (
+    <>
+      <rect x="4" y="3.5" width="16" height="7" rx="1.5" />
+      <rect x="4" y="13.5" width="16" height="7" rx="1.5" />
+      <path d="M8 7h.01M8 17h.01" />
+    </>
+  ),
+  puzzle: (
+    <>
+      <path d="M10 4h4v2a1.5 1.5 0 0 0 3 0V4h3v6h-2a1.5 1.5 0 0 0 0 3h2v7h-6v-2a1.5 1.5 0 0 0-3 0v2H4v-7h2a1.5 1.5 0 0 0 0-3H4V4h6z" />
+    </>
+  ),
+  check: (
+    <>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

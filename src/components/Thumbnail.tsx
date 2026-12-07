@@ -87,7 +87,10 @@ export const Thumbnail: React.FC<{ script: ReelScript }> = ({ script }) => {
           {words.map((w, i) => {
             const accent = w.startsWith("*");
             return (
-              <span key={i} style={{ color: accent ? theme.colors.primary : undefined }}>
+              <span
+                key={i}
+                style={{ color: accent ? theme.colors.primary : undefined }}
+              >
                 {w.replace(/\*/g, "")}
                 {i < words.length - 1 ? " " : ""}
               </span>
