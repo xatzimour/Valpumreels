@@ -14,7 +14,13 @@
  *   --wave=<αρχείο.png> εικόνα κυματομορφής με τα σημεία κοπής (για έλεγχο)
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -150,10 +156,151 @@ const syllablePeaks = (): number[] => {
 };
 const peaks = syllablePeaks();
 
+// ——— Μεταγραφή με χρόνους (αν υπάρχει): ο πιο ακριβής συγχρονισμός ———
+// Από το ElevenLabs → Speech to Text: εξαγωγή JSON (με λέξεις) ή SRT, στον φάκελο της φωνής.
+type Timed = { text: string; start: number; end: number };
+const normWord = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/ς/g, "σ")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+
+const readTranscript = (): Timed[] | null => {
+  const files = readdirSync(dir).filter(
+    (f) => /\.(json|srt|vtt)$/i.test(f) && f !== "timings.json",
+  );
+  if (!files.length) return null;
+  const file = path.join(dir, files[0]);
+  const raw = readFileSync(file, "utf8");
+  console.log(`Μεταγραφή: ${files[0]}`);
+  if (/\.json$/i.test(file)) {
+    const j = JSON.parse(raw);
+    const list: Array<{
+      text: string;
+      start: number;
+      end: number;
+      type?: string;
+    }> =
+      j.words ??
+      j.segments?.flatMap((s: { words?: unknown[] }) => s.words ?? []) ??
+      [];
+    return list
+      .filter((w) => (w.type ?? "word") === "word" && normWord(w.text))
+      .map((w) => ({
+        text: w.text,
+        start: Number(w.start),
+        end: Number(w.end),
+      }));
+  }
+  // SRT / VTT: χρόνοι ανά φράση, οι λέξεις μοιράζονται με βάση τις συλλαβές
+  const sec = (t: string) => {
+    const [h, m, s] = t.replace(",", ".").split(":").map(Number);
+    return h * 3600 + m * 60 + s;
+  };
+  const out: Timed[] = [];
+  for (const block of raw.split(/\r?\n\r?\n/)) {
+    const m = /(\d+:\d+:\d+[.,]\d+)\s*-->\s*(\d+:\d+:\d+[.,]\d+)/.exec(block);
+    if (!m) continue;
+    const text = block
+      .slice(block.indexOf(m[0]) + m[0].length)
+      .replace(/<[^>]+>/g, " ");
+    const ws = text.split(/\s+/).filter((w) => normWord(w));
+    const t0 = sec(m[1]);
+    const t1 = sec(m[2]);
+    const tot = ws.reduce((s, w) => s + syllables(w), 0);
+    let c = 0;
+    for (const w of ws) {
+      const a = t0 + (c / tot) * (t1 - t0);
+      c += syllables(w);
+      out.push({ text: w, start: a, end: t0 + (c / tot) * (t1 - t0) });
+    }
+  }
+  return out;
+};
+
+// Αντιστοίχιση λέξεων σεναρίου ↔ μεταγραφής (επιτρέπει λάθη αναγνώρισης).
+const alignToTranscript = (ref: Timed[]) => {
+  const flat = script.scenes.flatMap((sc, si) =>
+    captionWords(sc.narration).map((w) => ({ ...w, scene: si })),
+  );
+  const a = flat.map((w) => normWord(w.spoken));
+  const a2 = flat.map((w) => normWord(w.text)); // η μεταγραφή μπορεί να γράψει «Google»
+  const b = ref.map((w) => normWord(w.text));
+  const sim1 = (x: string, y: string) => {
+    if (x === y) return 1;
+    let p = 0;
+    while (p < Math.min(x.length, y.length) && x[p] === y[p]) p++;
+    return p >= 3 || p / Math.max(x.length, y.length) >= 0.5 ? 0.5 : -1;
+  };
+  const sim = (i: number, y: string) => Math.max(sim1(a[i], y), sim1(a2[i], y));
+  const GAP = -0.6;
+  const A = a.length;
+  const B = b.length;
+  const D = Array.from({ length: A + 1 }, (_, i) =>
+    Array.from({ length: B + 1 }, (_, j) => (i + j) * GAP),
+  );
+  for (let i = 1; i <= A; i++)
+    for (let j = 1; j <= B; j++)
+      D[i][j] = Math.max(
+        D[i - 1][j - 1] + sim(i - 1, b[j - 1]),
+        D[i - 1][j] + GAP,
+        D[i][j - 1] + GAP,
+      );
+  const match: Array<number | null> = Array(A).fill(null);
+  for (let i = A, j = B; i > 0 && j > 0; ) {
+    if (
+      D[i][j] === D[i - 1][j - 1] + sim(i - 1, b[j - 1]) &&
+      sim(i - 1, b[j - 1]) > 0
+    ) {
+      match[i - 1] = j - 1;
+      i--;
+      j--;
+    } else if (D[i][j] === D[i - 1][j] + GAP) i--;
+    else j--;
+  }
+  // λέξεις χωρίς ταίριασμα: ανάμεσα στους γείτονές τους
+  const times = flat.map((_, i) =>
+    match[i] !== null ? { ...ref[match[i]!] } : null,
+  );
+  for (let i = 0; i < times.length; i++) {
+    if (times[i]) continue;
+    let k = i;
+    while (k < times.length && !times[k]) k++;
+    const t0 = i > 0 ? times[i - 1]!.end : voiceStart;
+    const t1 = k < times.length ? times[k]!.start : voiceEnd;
+    for (let m = i; m < k; m++)
+      times[m] = {
+        text: flat[m].text,
+        start: t0 + ((m - i) / (k - i)) * (t1 - t0),
+        end: t0 + ((m - i + 1) / (k - i)) * (t1 - t0),
+      };
+    i = k - 1;
+  }
+  const matched = match.filter((x) => x !== null).length;
+  console.log(`Ταίριαξαν ${matched}/${A} λέξεις με τη μεταγραφή.`);
+  return flat.map((w, i) => ({
+    ...w,
+    start: times[i]!.start,
+    end: times[i]!.end,
+  }));
+};
+
+const transcript = readTranscript();
+const aligned = transcript ? alignToTranscript(transcript) : null;
+
 let cuts: number[];
 const manual = arg("cuts");
 if (manual) {
   cuts = manual.split(",").map(Number);
+} else if (aligned) {
+  // αλλαγή σκηνής λίγο πριν από την πρώτη λέξη της
+  cuts = script.scenes.slice(1).map((_, k) => {
+    const prev = aligned.filter((w) => w.scene === k).at(-1)!;
+    const next = aligned.find((w) => w.scene === k + 1)!;
+    return Math.max(prev.end, next.start - 0.15);
+  });
 } else {
   if (pauses.length < n - 1) {
     console.error(
@@ -375,7 +522,17 @@ const timings = {
     id: sc.id,
     start: Number(bounds[i].toFixed(3)),
     end: Number(bounds[i + 1].toFixed(3)),
-    words: wordsForScene(sc.narration, bounds[i], bounds[i + 1]),
+    words: aligned
+      ? aligned
+          .filter((w) => w.scene === i)
+          .map((w, k) => ({
+            text: (k ? " " : "") + w.text,
+            startMs: Math.round((w.start - bounds[i]) * 1000),
+            endMs: Math.round(
+              (Math.max(w.end, w.start + 0.05) - bounds[i]) * 1000,
+            ),
+          }))
+      : wordsForScene(sc.narration, bounds[i], bounds[i + 1]),
   })),
 };
 writeFileSync(
