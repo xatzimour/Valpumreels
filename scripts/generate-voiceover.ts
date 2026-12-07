@@ -5,7 +5,7 @@
  *   npm run voice -- 01-giati-xreiazesai-site
  *   npm run voice -- 01-giati-xreiazesai-site --force   (ξαναφτιάχνει όλες τις σκηνές)
  *
- * Διαβάζει το src/reels/<id>/script.ts και γράφει στο public/voiceover/<id>/:
+ * Διαβάζει το src/reels/<id>/script.ts και γράφει στο public/voices/<id>/:
  *   <scene>.mp3            ο ήχος της σκηνής
  *   <scene>.captions.json  υπότιτλοι ανά λέξη (για animated captions)
  *   manifest.json          ποιες σκηνές υπάρχουν + hash κειμένου
@@ -47,7 +47,7 @@ const { script } = (await import(pathToFileURL(scriptPath).href)) as {
   script: ReelScript;
 };
 
-const outDir = path.join(ROOT, "public/voiceover", reelId);
+const outDir = path.join(ROOT, "public/voices", reelId);
 mkdirSync(outDir, { recursive: true });
 
 type Manifest = { scenes: Record<string, { hash: string; voiceId: string }> };
@@ -147,4 +147,4 @@ for (const scene of script.scenes) {
   console.log(`✓ ${scene.id}`);
 }
 
-console.log(`\nΈτοιμο: public/voiceover/${reelId}/`);
+console.log(`\nΈτοιμο: public/voices/${reelId}/`);

@@ -14,7 +14,7 @@ import { theme } from "../brand/theme";
 import { Captions } from "../components/Captions";
 import { ReelBackground } from "../components/ReelBackground";
 import type { ReelScript } from "./types";
-import { getSceneTimings, SceneTiming, voiceoverFile } from "./voiceover";
+import { getSceneTimings, SceneTiming, voiceFile } from "./voiceover";
 
 export const TRANSITION_FRAMES = 10;
 
@@ -61,7 +61,7 @@ const makeReelComponent = (script: ReelScript, scenes: SceneMap) => {
               ) : null}
               <TransitionSeries.Sequence name={t.id} durationInFrames={t.durationInFrames}>
                 {Scene ? <Scene /> : <MissingScene id={t.id} />}
-                {t.hasAudio ? <Audio src={voiceoverFile(script.id, t.id)} /> : null}
+                {t.hasAudio ? <Audio src={voiceFile(script.id, t.id)} /> : null}
                 {showCaptions && t.captions.length ? (
                   <Captions captions={t.captions} />
                 ) : null}

@@ -5,11 +5,15 @@ import type { ReelScript } from "../../lib/types";
  * Ιστορία: η Μαρία ψάχνει επιχείρηση από το κινητό, δεν σε βρίσκει, πάει στον ανταγωνιστή.
  *
  * Το "narration" είναι αυτό που εκφωνεί το ElevenLabs.
- * Μετά από αλλαγή κειμένου: npm run voice -- 01-xaneis-pelates
+ * Ηχογραφήσεις: public/voices/01-xaneis-pelates/<scene-id>.mp3
  */
 export const script: ReelScript = {
   id: "01-xaneis-pelates",
   title: "Χάνεις πελάτες και δεν το ξέρεις",
+  idea: "Αν δεν εμφανίζεσαι όταν ο πελάτης ψάχνει online, πάει απευθείας στον ανταγωνιστή.",
+  postCaption:
+    "Ο πελάτης σου σε ψάχνει αυτή τη στιγμή. Αν δεν σε βρει, βρίσκει κάποιον άλλο. 👀\n\nΘες να δεις πώς φαίνεται η επιχείρησή σου online; Στείλε μας μήνυμα.",
+  hashtags: ["ιστοσελίδα", "επιχείρηση", "μικρέςεπιχειρήσεις", "webdesign", "valpum"],
   scenes: [
     {
       id: "01-hook",

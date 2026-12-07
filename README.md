@@ -7,25 +7,43 @@
 
 ```bash
 npm install
-cp .env.example .env        # βάλε ELEVENLABS_API_KEY και ELEVENLABS_VOICE_ID
-npm run dev                 # Remotion Studio για προεπισκόπηση
-npm run voice -- 01-xaneis-pelates      # δημιουργία αφήγησης + υποτίτλων
+npm run dev        # Remotion Studio για προεπισκόπηση
+npm run scripts    # σενάρια → content/scripts/*.md
 npm run render -- 01-xaneis-pelates out/01-xaneis-pelates.mp4
 ```
 
-Χωρίς voiceover ακόμα, το reel παίζει με εκτιμώμενη διάρκεια ανά σκηνή,
-ώστε να δουλεύουμε τα visuals από πριν.
+## Ροή δουλειάς
+
+1. **Σενάριο:** γράφεται στο `src/reels/<reel>/script.ts` και με `npm run scripts`
+   βγαίνει σε έγγραφο στο `content/scripts/<reel>.md`.
+2. **Φωνή:** στο ElevenLabs επικολλάς το κείμενο **κάθε σκηνής ξεχωριστά** και
+   κατεβάζεις mp3.
+3. **Ανέβασμα:** κάθε αρχείο μπαίνει στο `public/voices/<reel>/` με το όνομα που
+   γράφει το έγγραφο, π.χ. `public/voices/01-xaneis-pelates/01-hook.mp3`.
+4. **Βίντεο:** η διάρκεια κάθε σκηνής προσαρμόζεται αυτόματα στον ήχο και οι
+   υπότιτλοι μοιράζονται πάνω στη φωνή.
+
+Χωρίς ηχογράφηση, η σκηνή παίζει με εκτιμώμενη διάρκεια, ώστε να δουλεύουμε τα visuals από πριν.
+
+**Συμβουλές για το ElevenLabs:** μοντέλο *Multilingual v2*, ίδια φωνή και ίδιες ρυθμίσεις
+σε όλες τις σκηνές. Οι αριθμοί και οι συντομογραφίες είναι ήδη γραμμένοι ολογράφως στα σενάρια
+(π.χ. «ες ι όου»), για να προφέρονται σωστά.
+
+*Προαιρετικά:* με API key στο `.env`, το `npm run voice -- <reel>` φτιάχνει όλες τις
+φωνές αυτόματα, με ακριβείς υπότιτλους λέξη-λέξη.
 
 ## Δομή φακέλων
 
 ```
 brand/                    πρωτότυπα αρχεία brand (λογότυπο κ.λπ.)
 content/ideas.md          πλάνο θεμάτων για reels
+content/scripts/          τα σενάρια σε έγγραφα, έτοιμα για ηχογράφηση
 scripts/
-  generate-voiceover.ts   ElevenLabs → public/voiceover/<reel>/ (mp3 + υπότιτλοι ανά λέξη)
+  export-scripts.ts       σενάρια → content/scripts/*.md
+  generate-voiceover.ts   (προαιρετικό) φωνή μέσω ElevenLabs API
 public/                   αρχεία που φορτώνει το βίντεο (staticFile)
   brand/                  λογότυπο για χρήση στα βίντεο
-  voiceover/<reel>/       παραγόμενη αφήγηση (δημιουργείται αυτόματα)
+  voices/<reel>/          οι ηχογραφήσεις του αφηγητή (ένα mp3 ανά σκηνή)
   music/  sfx/  images/   μουσική, ηχητικά εφέ, εικόνες
 src/
   Root.tsx                λίστα όλων των reels
@@ -45,7 +63,6 @@ src/
 2. Άλλαξε το `id` και τις σκηνές στο `script.ts`.
 3. Φτιάξε τις σκηνές στο `scenes/` και σύνδεσέ τες στο `Reel.tsx`.
 4. Πρόσθεσε το reel στο `src/Root.tsx`.
-5. `npm run voice -- 02-argo-site` και έλεγχος στο Studio.
+5. `npm run scripts`, ηχογράφηση, ανέβασμα στο `public/voices/02-argo-site/`.
 
 Η διάρκεια κάθε σκηνής υπολογίζεται αυτόματα από το mp3 της αφήγησης.
-Το `npm run voice` ξαναφτιάχνει μόνο τις σκηνές που άλλαξε το κείμενο (`--force` για όλες).

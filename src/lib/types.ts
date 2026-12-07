@@ -14,6 +14,11 @@ export type ReelScript = {
   /** Το id του reel = όνομα φακέλου και id της Composition. */
   id: string;
   title: string;
+  /** Η ιδέα / τι μαθαίνει ο θεατής, σε μία πρόταση. */
+  idea?: string;
+  /** Κείμενο για την περιγραφή της ανάρτησης στο Instagram/TikTok. */
+  postCaption?: string;
+  hashtags?: string[];
   scenes: ScriptScene[];
 };
 
